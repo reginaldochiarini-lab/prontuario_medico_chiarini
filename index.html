@@ -45,6 +45,8 @@
     @media(max-width:1100px){#app-shell.app-mini{grid-template-columns:0 minmax(0,1fr)}}
     #app-shell.app-mini #patient-sidebar{position:fixed;left:0;top:67px;bottom:0;width:min(330px,92vw);z-index:46;transform:translateX(-102%);transition:.2s;border-right:1px solid #1e293b}
     #app-shell.app-mini #patient-sidebar.open{transform:none}
+    #app-shell.app-mini #main-content{grid-column:2}
+    #app-shell.app-mini #assistant-panel{grid-column:3}
     #main-scroll.mini-app-active{overflow:hidden;padding:0;display:flex;flex-direction:column}
     #main-scroll.mini-app-active .mini-app-section:not(.hidden){flex:1;min-height:0;display:flex;flex-direction:column;max-width:100%;margin:0;padding:12px;gap:10px}
     #main-scroll.mini-app-active .mini-app-section:not(.hidden) .mini-app-frame{flex:1;min-height:0;width:100%}
