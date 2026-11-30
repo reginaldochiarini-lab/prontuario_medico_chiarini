@@ -772,7 +772,7 @@ let restrSel = new Set();
 let foraSel = new Set();
 let bioFile = null, bioLoading = null;
 const CFG_DEFAULT = {clin: 'Clínica Chiarini', cor: '#6d28d9', logo: '', prof: 'Dr. Reginaldo Chiarini — Médico de Família', reg: 'CRM-SP 122194 · RQE 47342', cont: '(19) 97108-8433 · Rua Maurício Allain, 161, Rafard – SP',
-  conn: location.protocol.startsWith('http') && !/^(localhost|127\.)/.test(location.hostname) ? 'proxy' : 'direto', proxyUrl: '/api',
+  conn: 'direto', proxyUrl: '/api',
   prov: 'gemini', keyClaude: '', keyGemini: '', modelClaude: 'claude-sonnet-5-5', modelGemini: 'gemini-3.8-flash'};
 const MODEL_SUGG = {gemini: [['gemini-3.8-flash', 'Gemini 3.8 Flash — rápido (padrão)'], ['gemini-4-argon', 'Gemini 4 Argon — mais avançado, mais lento']], claude: [['claude-sonnet-5-5', 'Claude Sonnet 5.5'], ['claude-opus-5-5', 'Claude Opus 5.5']]};
 let CFG = Object.assign({}, CFG_DEFAULT, store.get('np2_cfg', {}));
