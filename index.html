@@ -459,6 +459,7 @@ function switchTab(tab){document.querySelectorAll('.tab-view').forEach(v=>v.clas
  $('main-scroll').classList.toggle('mini-app-active',isMiniApp);
  $('patient-toggle').style.display=isMiniApp?'inline-flex':'';
  $('patient-sidebar').classList.remove('open');
+ if(isMiniApp)$('assistant-panel').classList.remove('open');
  if(!$('assistant-panel').classList.contains('open'))$('overlay').classList.add('hidden');
  if(tab==='history')renderHistory();if(tab==='documents')updateDocTemplate(false);if(tab==='today')renderToday();if(tab==='cuidados'){renderConsents();renderPendencias();renderAttachments();}if(tab==='busca')searchProntuario($('prontuario-search').value);if(tab==='auditoria')renderAudit();if(tab==='chat')renderChat();if(tab==='longevicare'){const f=$('longevicare-frame');if(!f.src)f.src='longevicare.html';}if(tab==='nutriplan'){const f=$('nutriplan-frame');if(!f.src)f.src='nutriplan.html';}if(tab==='psicocare'){const f=$('psicocare-frame');if(!f.src)f.src='psicocare.html';}if(tab==='obesicare'){const f=$('obesicare-frame');if(!f.src)f.src='obesicare.html';}}
 function updateCounts(){$('record-count').textContent=`${$('pep-editor').value.length.toLocaleString('pt-BR')} caracteres`;$('transcript-count').textContent=`${$('transcript').value.length.toLocaleString('pt-BR')} caracteres`;}
