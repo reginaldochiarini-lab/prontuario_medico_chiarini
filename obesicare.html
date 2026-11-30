@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ObesiCare MFC + Alta Performance — Suporte à Decisão Clínica</title>
+  <!-- Fonte Inter para máxima legibilidade clínica -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast de Notificação (substitui alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium border border-slate-700">
+      <svg class="w-5 h-5 text-brand-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toast-msg">Copiado para a área de transferência!</span>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Fixo -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">ObesiCare MFC</h1>
+            <span class="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] sm:text-xs font-bold uppercase tracking-wide">Alta Performance</span>
+          </div>
+          <p class="text-xs text-slate-500">Suporte à Decisão Clínica, Injetáveis, Exames e Exportação Memed</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="window.resetForm()" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Novo Paciente
+        </button>
+        <button type="button" id="btn-header-prontuario" onclick="window.switchTab('prontuario')" class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          Prontuário & Memed
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Resumo Clínico em Tempo Real -->
+    <div class="bg-slate-900 text-white border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">IMC:</span>
+            <span id="hdr-imc" class="font-bold text-white">--</span>
+            <span id="hdr-imc-class" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700 text-slate-200">Aguardando</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">RCE:</span>
+            <span id="hdr-rce" class="font-bold text-white">--</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Edmonton:</span>
+            <span id="hdr-edmonton" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-600 text-white">Estágio --</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Proteína Alvo:</span>
+            <span id="hdr-proteina" class="font-bold text-brand-400">-- g/dia</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Itens Memed:</span>
+            <span id="hdr-memed-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-brand-300">0</span>
+          </div>
+        </div>
+        <div id="hdr-alerts" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Navegação por 7 Abas -->
+    <nav class="bg-white border-t border-slate-200 overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex space-x-1 sm:space-x-2 py-2 min-w-max">
+        <button type="button" data-tab="anamnese" onclick="window.switchTab('anamnese')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-brand-50 text-brand-700 border border-brand-200">
+          1. Perguntas-Chave (Anamnese)
+        </button>
+        <button type="button" data-tab="avaliacao" onclick="window.switchTab('avaliacao')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition border border-transparent">
+          2. Avaliação & Edmonton
+        </button>
+        <button type="button" data-tab="exames" onclick="window.switchTab('exames')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition border border-transparent">
+          3. Exames em Camadas
+        </button>
+        <button type="button" data-tab="terapeutica" onclick="window.switchTab('terapeutica')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition border border-transparent">
+          4. Decisão Terapêutica
+        </button>
+        <button type="button" data-tab="performance" onclick="window.switchTab('performance')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition border border-transparent">
+          5. Alta Performance & Injetáveis
+        </button>
+        <button type="button" data-tab="retorno" onclick="window.switchTab('retorno')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition border border-transparent">
+          6. Retorno, Efeitos & Desmame
+        </button>
+        <button type="button" data-tab="prontuario" onclick="window.switchTab('prontuario')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition border border-transparent">
+          7. Prontuário & Memed
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-20 space-y-6">
+
+    <!-- Aviso Ético-Clínico -->
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <p><strong>Uso exclusivo médico (educacional / apoio à decisão):</strong> Baseado no Compêndio de Medicina da Obesidade e Emagrecimento (ABESO/SBEM, Edmonton, EWGSOP2, CFM nº 2.336/2023) integrado a protocolos de Alta Performance. Não substitui o julgamento clínico individualizado nem a bula vigente.</p>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: PERGUNTAS-CHAVE (ANAMNESE ESTRUTURADA + SEGURANÇA)           -->
+    <!-- =================================================================== -->
+    <section id="tab-anamnese" class="tab-panel space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1.5 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg font-bold text-slate-900">Perguntas-Chave que Não Podem Faltar (Anamnese)</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800 text-xs font-bold">Cap. 3.1, 7.2, 12.1, 18.1 e 26</span>
+          </div>
+          <p class="text-xs text-slate-500">Roteiro estruturado sincronizado automaticamente com sinais de alarme da Aba 2, travas da Aba 5 e Prontuário da Aba 7.</p>
+          <div class="pt-1 max-w-md">
+            <div class="flex items-center justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-600">Progresso da Anamnese</span>
+              <span id="anam-progress-text" class="text-brand-700">Blocos revisados: 0 / 10</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div id="anam-progress-bar" class="h-full bg-brand-600 transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="window.copyAnamnese()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            Copiar Anamnese
+          </button>
+          <button type="button" onclick="window.switchTab('avaliacao')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            Ir para Aba 2 →
+          </button>
+        </div>
+      </div>
+
+      <!-- 10 Blocos Estruturados -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Bloco 1 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">1. História de Peso</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-500">Peso máximo da vida e quando; peso aos 20 anos; idade de início do ganho; ciclos de perda e reganho.</p>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <input id="anam-b1-max" type="text" placeholder="Peso máximo (kg) e quando" oninput="window.recalculateAll()" class="px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500" />
+            <input id="anam-b1-20a" type="text" placeholder="Peso aos 20 anos / Início" oninput="window.recalculateAll()" class="px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500" />
+            <input id="anam-b1-ciclos" type="text" placeholder="Ciclos de perda/reganho (efeito sanfona)" oninput="window.recalculateAll()" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <!-- Bloco 2 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">2. Gatilhos do Ganho de Peso</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-gatilho w-3.5 h-3.5 accent-brand-600" value="Gravidez" onchange="window.recalculateAll()" /> Gravidez</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-gatilho w-3.5 h-3.5 accent-brand-600" value="Cessação de tabagismo" onchange="window.recalculateAll()" /> Parou de fumar</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-gatilho w-3.5 h-3.5 accent-brand-600" value="Medicação nova" onchange="window.recalculateAll()" /> Medicação nova</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-gatilho w-3.5 h-3.5 accent-brand-600" value="Cirurgia/Lesão" onchange="window.recalculateAll()" /> Cirurgia/Lesão</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-gatilho w-3.5 h-3.5 accent-brand-600" value="Luto/Estresse agudo" onchange="window.recalculateAll()" /> Luto</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-gatilho w-3.5 h-3.5 accent-brand-600" value="Mudança de trabalho" onchange="window.recalculateAll()" /> Trabalho</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-gatilho w-3.5 h-3.5 accent-brand-600" value="Menopausa" onchange="window.recalculateAll()" /> Menopausa</label>
+          </div>
+          <input id="anam-b2-obs" type="text" placeholder="Detalhes adicionais dos gatilhos..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <!-- Bloco 3 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">3. Tentativas Prévias</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-500">"O que você já tentou e o que funcionou de fato?" (dietas, fármacos, quanto perdeu, tempo mantido, motivo da parada).</p>
+          <textarea id="anam-b3-obs" rows="2" placeholder="Ex: Fez low carb (-8 kg em 4m, reganhou após viagens); usou sibutramina em 2022..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <!-- Bloco 4 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">4. Padrão Alimentar</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-alim w-3.5 h-3.5 accent-brand-600" value="Refeições fora de casa" onchange="window.recalculateAll()" /> Refeições fora</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-alim w-3.5 h-3.5 accent-brand-600" value="Beliscamento frequente" onchange="window.recalculateAll()" /> Beliscamento</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-alim w-3.5 h-3.5 accent-brand-600" value="Hiperfagia noturna" onchange="window.recalculateAll()" /> Hiperfagia noturna</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-alim w-3.5 h-3.5 accent-brand-600" value="Bebidas açucaradas" onchange="window.recalculateAll()" /> Bebidas açucaradas</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 cursor-pointer"><input type="checkbox" class="anam-alim w-3.5 h-3.5 accent-brand-600" value="Álcool frequente" onchange="window.recalculateAll()" /> Álcool</label>
+          </div>
+          <input id="anam-b4-obs" type="text" placeholder="Horários das refeições, consumo de proteína, ingestão hídrica..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <!-- Bloco 5 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">5. Atividade Física & Limitação Funcional (Cap. 7.2)</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <p class="text-[11px] font-semibold text-slate-700">Marque se houver DOR ou CANSAÇO INTENSO (qualquer marcado = prioridade funcional):</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <label class="flex items-center gap-1.5 p-2 rounded-lg border border-amber-200 bg-amber-50/50 cursor-pointer"><input type="checkbox" class="anam-func w-3.5 h-3.5 accent-amber-600" value="Subir 1 lance de escada" onchange="window.recalculateAll()" /> 1 lance de escada</label>
+            <label class="flex items-center gap-1.5 p-2 rounded-lg border border-amber-200 bg-amber-50/50 cursor-pointer"><input type="checkbox" class="anam-func w-3.5 h-3.5 accent-amber-600" value="Caminhar 500 m" onchange="window.recalculateAll()" /> Caminhar 500 m</label>
+            <label class="flex items-center gap-1.5 p-2 rounded-lg border border-amber-200 bg-amber-50/50 cursor-pointer"><input type="checkbox" class="anam-func w-3.5 h-3.5 accent-amber-600" value="Carregar 5 kg" onchange="window.recalculateAll()" /> Carregar 5 kg</label>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <input id="anam-b5-passos" type="text" placeholder="Passos típicos/dia ou treino atual" oninput="window.recalculateAll()" class="px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500" />
+            <input id="anam-b5-barreiras" type="text" placeholder="Barreiras (dor, tempo, vergonha)" oninput="window.recalculateAll()" class="px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <!-- Bloco 6 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">6. Sono & Rastreio de Apneia</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-500">Marcar qualquer sintoma abaixo sincroniza automaticamente com o alarme de Apneia/Ronco na Aba 2 e dispara Polissonografia na Aba 3:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <label class="flex items-center gap-1.5 p-2 rounded-lg border border-blue-200 bg-blue-50/50 cursor-pointer font-medium"><input type="checkbox" class="anam-sono-sync w-3.5 h-3.5 accent-blue-600" value="Ronco alto" onchange="window.syncFromAnamnese('ronco')" /> Ronco alto</label>
+            <label class="flex items-center gap-1.5 p-2 rounded-lg border border-blue-200 bg-blue-50/50 cursor-pointer font-medium"><input type="checkbox" class="anam-sono-sync w-3.5 h-3.5 accent-blue-600" value="Pausas testemunhadas" onchange="window.syncFromAnamnese('ronco')" /> Pausas respiratórias</label>
+            <label class="flex items-center gap-1.5 p-2 rounded-lg border border-blue-200 bg-blue-50/50 cursor-pointer font-medium"><input type="checkbox" class="anam-sono-sync w-3.5 h-3.5 accent-blue-600" value="Sonolência diurna" onchange="window.syncFromAnamnese('ronco')" /> Sonolência diurna</label>
+          </div>
+          <input id="anam-b6-obs" type="text" placeholder="Horário dormir/acordar, cafeína pós-16h, telas na cama..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <!-- Bloco 7 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">7. Estresse, Psiquismo & Comer Emocional</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer"><input type="checkbox" class="anam-psico w-3.5 h-3.5 accent-brand-600" value="Trabalho em turnos/sobrecarga" onchange="window.recalculateAll()" /> Turnos/Sobrecarga</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer"><input type="checkbox" class="anam-psico w-3.5 h-3.5 accent-brand-600" value="Sintomas ansiosos/depressivos" onchange="window.recalculateAll()" /> Ansiedade/Depressão</label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer"><input type="checkbox" class="anam-psico w-3.5 h-3.5 accent-brand-600" value="Comida como regulação emocional" onchange="window.recalculateAll()" /> Comer emocional</label>
+          </div>
+          <input id="anam-b7-obs" type="text" placeholder="Observações de estresse, suporte psicológico/psiquiátrico..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <!-- Bloco 8 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">8. Medicamentos Obesogênicos & Substâncias</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/40 cursor-pointer"><input type="checkbox" class="anam-med-sync w-3.5 h-3.5 accent-amber-600" value="Antidepressivos (paroxetina/mirtazapina/tricíclicos)" onchange="window.syncFromAnamnese('meds_obesogenicos')" /> Antidepressivos</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/40 cursor-pointer"><input type="checkbox" class="anam-med-sync w-3.5 h-3.5 accent-amber-600" value="Antipsicóticos" onchange="window.syncFromAnamnese('meds_obesogenicos')" /> Antipsicóticos</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/40 cursor-pointer"><input type="checkbox" class="anam-med-sync w-3.5 h-3.5 accent-amber-600" value="Corticoides" onchange="window.syncFromAnamnese('meds_obesogenicos')" /> Corticoides</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/40 cursor-pointer"><input type="checkbox" class="anam-med-sync w-3.5 h-3.5 accent-amber-600" value="Insulina/Sulfonilureia" onchange="window.syncFromAnamnese('meds_obesogenicos')" /> Insulina/SU</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/40 cursor-pointer"><input type="checkbox" class="anam-med-sync w-3.5 h-3.5 accent-amber-600" value="Betabloqueadores" onchange="window.syncFromAnamnese('meds_obesogenicos')" /> Betabloqueador</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/40 cursor-pointer"><input type="checkbox" class="anam-med-sync w-3.5 h-3.5 accent-amber-600" value="Anticonvulsivantes" onchange="window.syncFromAnamnese('meds_obesogenicos')" /> Anticonvulsivante</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/40 cursor-pointer"><input type="checkbox" class="anam-med-sync w-3.5 h-3.5 accent-amber-600" value="Suplementos/Doping" onchange="window.syncFromAnamnese('meds_obesogenicos')" /> Suplementos/Doping</label>
+          </div>
+          <input id="anam-b8-obs" type="text" placeholder="Liste fármacos e doses em uso contínuo..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <!-- Bloco 9 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">9. Família, Contexto & Logística</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-500">História familiar (obesidade, DM2, DCV precoce); quem cozinha em casa; orçamento disponível; rotina/viagens.</p>
+          <textarea id="anam-b9-obs" rows="2" placeholder="Ex: Mãe com DM2; esposa cozinha; viaja 2x/mês a trabalho..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <!-- Bloco 10 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">10. Expectativas & Entrevista Motivacional (Cap. 12.1)</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-brand-700 cursor-pointer">
+              <input type="checkbox" class="anam-done-cb w-4 h-4 accent-brand-600 rounded" onchange="window.recalculateAll()" /> Perguntado
+            </label>
+          </div>
+          <div class="bg-brand-50/60 border border-brand-200 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-semibold text-brand-900">
+              <span>Importância / Prontidão para cuidar do peso agora (0 a 10):</span>
+              <span id="anam-prontidao-val" class="px-2 py-0.5 rounded-full bg-brand-600 text-white font-bold">8 / 10</span>
+            </div>
+            <input id="anam-prontidao" type="range" min="0" max="10" value="8" oninput="window.recalculateAll()" class="w-full accent-brand-600 cursor-pointer" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="window.appendMotivationalPhrase('O que faria ser 8 em vez de 6?')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 text-[11px] font-medium text-slate-700 transition">+ "O que faria ser 8 em vez de 6?"</button>
+            <button type="button" onclick="window.appendMotivationalPhrase('O que você já conseguiu fazer nos meses difíceis?')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 text-[11px] font-medium text-slate-700 transition">+ "O que já conseguiu nos meses difíceis?"</button>
+            <button type="button" onclick="window.appendMotivationalPhrase('Qual mudança parece possível esta semana?')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 text-[11px] font-medium text-slate-700 transition">+ "Qual mudança parece possível esta semana?"</button>
+          </div>
+          <input id="anam-b10-obs" type="text" placeholder="Expectativa do paciente, medos e meta inicial pactuada..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+      </div>
+
+      <!-- Rastreio de Compulsão + Checklist de Segurança -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Rastreio de Compulsão Alimentar (5 Perguntas)</h3>
+              <p class="text-xs text-slate-500">Cap. 26 — ≥ 2 respostas "Sim" com sofrimento sincroniza com Alarme da Aba 2</p>
+            </div>
+            <span id="compulsao-score-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">0 / 5</span>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="compulsao-q w-4 h-4 accent-amber-600 rounded" onchange="window.syncFromAnamnese('compulsao')" />
+              <span>1. No último mês, comeu grande quantidade de comida em curto período?</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="compulsao-q w-4 h-4 accent-amber-600 rounded" onchange="window.syncFromAnamnese('compulsao')" />
+              <span>2. Sentiu perda de controle sobre o quanto ou o que estava comendo?</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="compulsao-q w-4 h-4 accent-amber-600 rounded" onchange="window.syncFromAnamnese('compulsao')" />
+              <span>3. Comeu mesmo sem sentir fome física?</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="compulsao-q w-4 h-4 accent-amber-600 rounded" onchange="window.syncFromAnamnese('compulsao')" />
+              <span>4. Comeu escondido(a) por vergonha da quantidade?</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="compulsao-q w-4 h-4 accent-amber-600 rounded" onchange="window.syncFromAnamnese('compulsao')" />
+              <span>5. Sentiu nojo, vergonha ou culpa intensa depois de comer?</span>
+            </label>
+          </div>
+
+          <div id="box-compulsao-alert" class="rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-900">
+            <strong>Rastreio negativo (&lt;2/5).</strong> Seguir acompanhamento padrão de comportamento alimentar.
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Checklist de Segurança Obrigatória</h3>
+              <p class="text-xs text-slate-500">Travas para Incretínicos, Injetáveis IM/EV, Pellets & CBD</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-[11px] font-bold">SEGURANÇA</span>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Alergias medicamentosas / excipientes</label>
+              <input id="seg-alergias" type="text" placeholder="Ex: Nega alergias conhecidas / Dipirona / Lidocaína..." oninput="window.recalculateAll()" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 cursor-pointer">
+              <input id="seg-ci-incretina" type="checkbox" class="mt-0.5 w-4 h-4 accent-red-600 rounded" onchange="window.syncFromAnamnese('ci_incretina')" />
+              <div>
+                <span class="font-bold text-rose-900 block">Histórico pessoal/familiar de CMT, NEM2 ou Pancreatite prévia</span>
+                <span class="text-[11px] text-rose-700">Contraindicação a agonistas de GLP-1/GIP (sincroniza com Aba 2).</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 cursor-pointer">
+              <input id="seg-gestacao" type="checkbox" class="mt-0.5 w-4 h-4 accent-red-600 rounded" onchange="window.syncFromAnamnese('gestacao')" />
+              <div>
+                <span class="font-bold text-rose-900 block">Gestação, lactação ou desejo reprodutivo/fertilidade próximo</span>
+                <span class="text-[11px] text-rose-700">Bloqueia antiobesidade e alerta para Pellets / Testosterona.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50 cursor-pointer">
+              <input id="seg-anticoag" type="checkbox" class="mt-0.5 w-4 h-4 accent-amber-600 rounded" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-amber-900 block">Uso de anticoagulantes ou antiagregantes plaquetários</span>
+                <span class="text-[11px] text-amber-800">Alerta de hematoma para Injetáveis IM profundos, Implantes (Pellets) e interação com Ômega-3.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50 cursor-pointer">
+              <input id="seg-sem-acomp" type="checkbox" class="mt-0.5 w-4 h-4 accent-amber-600 rounded" onchange="window.syncFromAnamnese('sem_acomp')" />
+              <div>
+                <span class="font-bold text-amber-900 block">Iniciou caneta/fármaco ou anabolizantes por conta própria? (Cap. 18.1)</span>
+                <span class="text-[11px] text-amber-800">Abre roteiro de acolhimento sem julgamento e exames imediatos.</span>
+              </div>
+            </label>
+
+            <div id="box-sem-acomp-detalhes" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+              <p class="font-bold text-amber-900 text-xs">Roteiro Cap. 18.1 — Uso sem acompanhamento:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="seg-sa-qual" type="text" placeholder="Qual fármaco e dose atual?" oninput="window.recalculateAll()" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs outline-none" />
+                <input id="seg-sa-tempo" type="text" placeholder="Há quanto tempo usa?" oninput="window.recalculateAll()" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs outline-none" />
+                <input id="seg-sa-origem" type="text" placeholder="Origem (farmácia, manipulado, amigo...)" oninput="window.recalculateAll()" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs outline-none" />
+                <input id="seg-sa-efeitos" type="text" placeholder="Efeitos sentidos / perda de peso" oninput="window.recalculateAll()" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: AVALIAÇÃO, ANTROPOMETRIA, FORÇA, MANTRA E EDMONTON           -->
+    <!-- =================================================================== -->
+    <section id="tab-avaliacao" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Coluna Esquerda: Antropometria, Força e Mantra Clínico -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 class="text-base font-bold text-slate-900">Dados & Antropometria</h2>
+              <span class="text-xs text-slate-400">Cap. 2 e 6</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Iniciais / Identificação (opcional)</label>
+                <input id="inp-nome" type="text" placeholder="Ex: M.S.A." oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Sexo Biológico</label>
+                <select id="inp-sexo" onchange="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+                  <option value="F">Feminino</option>
+                  <option value="M">Masculino</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Idade (anos)</label>
+                <input id="inp-idade" type="number" min="12" max="110" value="42" oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Peso Atual (kg)</label>
+                <input id="inp-peso" type="number" step="0.1" min="30" max="300" value="94.0" oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Altura (cm)</label>
+                <input id="inp-altura" type="number" step="1" min="120" max="230" value="165" oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Cintura (cm)</label>
+                <input id="inp-cintura" type="number" step="0.5" min="40" max="200" value="102" oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Etnia (corte IMC)</label>
+                <select id="inp-etnia" onchange="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+                  <option value="geral">População Geral</option>
+                  <option value="asiatica">Asiática (≥23 / ≥27,5)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="box-antropometria" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 grid grid-cols-2 gap-3 text-xs"></div>
+          </div>
+
+          <!-- Força & Funcionalidade (EWGSOP2) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Força & Funcionalidade (10 min)</h2>
+                <p class="text-xs text-slate-500">Rastreio de Dinapenia / Sarcopenia (EWGSOP2)</p>
+              </div>
+              <span class="text-xs text-slate-400">Cap. 7 e 13</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Preensão Palmar (kg)</label>
+                <input id="inp-preensao" type="number" step="0.5" placeholder="H<27 | M<16" oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Sentar-Levantar 5x (s)</label>
+                <input id="inp-sentar5" type="number" step="0.1" placeholder=">12s alerta" oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Marcha 4m (m/s)</label>
+                <input id="inp-marcha" type="number" step="0.05" placeholder="<0,8 alerta" oninput="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+              </div>
+            </div>
+
+            <div id="box-sarcopenia" class="rounded-xl p-3 text-xs border bg-slate-50 border-slate-200 text-slate-600">
+              Preencha os testes funcionais (obrigatório em idosos ou suspeita de perda muscular).
+            </div>
+          </div>
+
+          <!-- Mantra Clínico de Alta Performance -->
+          <div class="bg-slate-900 text-white rounded-2xl shadow-sm border border-slate-800 p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <h2 class="text-sm font-bold text-brand-400 uppercase tracking-wider">Mantra Clínico — Alta Performance</h2>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold">Regras Ativas</span>
+            </div>
+            <div id="box-mantra" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Comorbidades (Edmonton), Fenótipo e Sinais de Alarme -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Comorbidades & Estadiamento de Edmonton</h2>
+                <p class="text-xs text-slate-500">Marque as condições presentes para definir o estágio e os protocolos sugeridos</p>
+              </div>
+              <span class="text-xs text-slate-400">Cap. 3</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Estágio 2 — Comorbidade Moderada / Metabólica / Performance</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="has" onchange="window.recalculateAll()" /> Hipertensão Arterial
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="dm2" onchange="window.recalculateAll()" /> Diabetes Tipo 2
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="predm" onchange="window.recalculateAll()" /> Pré-diabetes / RI
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="dislip" onchange="window.recalculateAll()" /> Dislipidemia
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="esteatose" onchange="window.recalculateAll()" /> Esteatose / MASLD
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="aos" onchange="window.recalculateAll()" /> Apneia do Sono (AOS)
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="sop" onchange="window.recalculateAll()" /> SOP / Infertilidade
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="artrose_leve" onchange="window.recalculateAll()" /> Artrose leve/moderada
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-brand-200 bg-brand-50/40 hover:bg-brand-50 cursor-pointer text-xs font-medium text-brand-900">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="lipedema" onchange="window.recalculateAll()" /> Lipedema / Celulite
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-brand-200 bg-brand-50/40 hover:bg-brand-50 cursor-pointer text-xs font-medium text-brand-900 sm:col-span-2">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-brand-600 rounded" data-stage="2" value="insonia_ansiedade_dor" onchange="window.recalculateAll()" /> Insônia / Ansiedade / Dor Crônica (indica CBD)
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-orange-500 mb-2">Estágio 3 — Dano em Órgão-Alvo / Limitação Importante</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-orange-200 bg-orange-50/40 hover:bg-orange-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-orange-600 rounded" data-stage="3" value="dcv" onchange="window.recalculateAll()" /> DCV Estabelecida (IAM, AVC, DAP)
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-orange-200 bg-orange-50/40 hover:bg-orange-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-orange-600 rounded" data-stage="3" value="icfep" onchange="window.recalculateAll()" /> IC com Fração de Ejeção Preservada
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-orange-200 bg-orange-50/40 hover:bg-orange-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-orange-600 rounded" data-stage="3" value="drc" onchange="window.recalculateAll()" /> Doença Renal Crônica (DRC)
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-orange-200 bg-orange-50/40 hover:bg-orange-50 cursor-pointer text-xs font-medium">
+                    <input type="checkbox" class="comorb-cb w-4 h-4 accent-orange-600 rounded" data-stage="3" value="artropatia_grave" onchange="window.recalculateAll()" /> Artropatia Limitante / AOS Grave
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-red-600 mb-2">Estágio 4 — Comorbidade Grave Incapacitante</p>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-red-200 bg-red-50/50 hover:bg-red-50 cursor-pointer text-xs font-medium text-red-900">
+                  <input type="checkbox" class="comorb-cb w-4 h-4 accent-red-600 rounded" data-stage="4" value="estagio4" onchange="window.recalculateAll()" /> Comorbidades em estado avançado / urgência funcional / incapacidade grave
+                </label>
+              </div>
+            </div>
+
+            <div id="box-edmonton" class="rounded-xl p-4 border bg-brand-50 border-brand-200 text-sm"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 class="text-base font-bold text-slate-900">Fenótipo, Sinais de Alarme & Contexto</h2>
+              <span class="text-xs text-slate-400">Cap. 1, 4 e 18</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fenótipo Clínico Predominante</label>
+              <select id="inp-fenotipo" onchange="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+                <option value="metabolico_ruim">Metabólico ruim (gordura visceral, RI, dislipidemia)</option>
+                <option value="apetite_alto">Apetite alto / "cérebro faminto" (fome elevada, beliscamento)</option>
+                <option value="saciedade_baixa">Saciedade baixa / tardia ou saciedade precoce</option>
+                <option value="emocional">Comer emocional, estresse elevado ou sono ruim</option>
+                <option value="sarcopenica">Obesidade sarcopênica / baixa função física</option>
+                <option value="metabolico_bom">Metabólico preservado (foco em prevenção e função)</option>
+              </select>
+            </div>
+
+            <div>
+              <p class="text-xs font-semibold text-slate-600 mb-2">Sinais de Alarme, Causas Secundárias e Contextos Especiais (disparam exames e travas)</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-red-600 rounded" value="cushing" onchange="window.recalculateAll()" /> Estrias púrpuras / face em lua cheia / giba (Cushing)
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-red-600 rounded" value="prolactina" onchange="window.recalculateAll()" /> Galactorreia ou amenorreia
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-red-600 rounded" value="hipogonadismo" onchange="window.recalculateAll()" /> Homem com fadiga / hipogonadismo confirmado
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-red-600 rounded" value="ronco" onchange="window.recalculateAll()" /> Ronco, pausas testemunhadas ou sonolência diurna
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-red-600 rounded" value="hipoglicemia" onchange="window.recalculateAll()" /> Hipoglicemia com ganho de peso (suspeita insulinoma)
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-amber-600 rounded" value="compulsao" onchange="window.recalculateAll()" /> Suspeita de Transtorno Alimentar / Compulsão (≥2/5)
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-amber-600 rounded" value="sem_acomp" onchange="window.recalculateAll()" /> Iniciou caneta/fármaco por conta própria (Cap. 18)
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-amber-600 rounded" value="meds_obesogenicos" onchange="window.recalculateAll()" /> Usa medicação obesogênica (antipsicótico, corticoide, etc.)
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-red-600 rounded" value="gestacao" onchange="window.recalculateAll()" /> Gestante, lactante ou planejando gestação
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                  <input type="checkbox" class="alarm-cb w-4 h-4 accent-red-600 rounded" value="ci_incretina" onchange="window.recalculateAll()" /> Contraindicação a GLP-1 (CMT, NEM2, pancreatite prévia)
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: EXAMES EM CAMADAS CONFORME A CLÍNICA                         -->
+    <!-- =================================================================== -->
+    <section id="tab-exames" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Avaliação Laboratorial e Complementar em Camadas</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Atualizada automaticamente conforme Anamnese (Aba 1), antropometria, comorbidades e sinais de alarme da Aba 2 (Cap. 5).</p>
+        </div>
+        <button type="button" onclick="window.copyExams()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          Copiar Pedido de Exames
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <span class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 text-xs font-bold">Camada 1 — Essencial</span>
+            <span class="text-xs text-slate-400">1ª Consulta</span>
+          </div>
+          <div id="exames-camada1" class="space-y-2 text-xs flex-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-xs font-bold">Camada 2 — Complementar</span>
+            <span class="text-xs text-slate-400">Por Perfil</span>
+          </div>
+          <div id="exames-camada2" class="space-y-2 text-xs flex-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <span class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800 text-xs font-bold">Camada 3 — Hipótese Específica</span>
+            <span class="text-xs text-slate-400">Sinais de Alarme</span>
+          </div>
+          <div id="exames-camada3" class="space-y-2 text-xs flex-1"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-amber-900">Armadilhas de Interpretação (Cap. 5.5)</h3>
+          <ul class="text-xs text-amber-900 space-y-1.5 list-disc pl-4">
+            <li><strong>Ferritina + PCR:</strong> Ferritina é proteína de fase aguda; deficiência de ferro pode ficar oculta se PCR elevada (correlacionar com transferrina).</li>
+            <li><strong>HOMA-IR:</strong> Exigir jejum real e sem exercício intenso no dia anterior antes de concluir.</li>
+            <li><strong>TSH oscilante:</strong> Elevação discreta em obesidade pode ser fisiológica e reverter com perda de peso (repetir em 6–8 semanas; nunca tratar obesidade com levotiroxina se TSH normal).</li>
+            <li><strong>Transaminases normais:</strong> Esteatose ocorre com TGO/TGP normais em até metade dos casos — usar imagem/elastografia e FIB-4.</li>
+          </ul>
+        </div>
+
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-rose-900">O que NÃO pedir de rotina (Cap. 5.4)</h3>
+          <ul class="text-xs text-rose-900 space-y-1.5 list-disc pl-4">
+            <li>Frutosemia, dosagem de <strong>leptina</strong> ou <strong>adiponectina</strong> (sem uso clínico).</li>
+            <li><strong>Cortisol sérico isolado matinal</strong> (baixa utilidade para Cushing).</li>
+            <li><strong>Ultrassonografia de ovários em adolescente</strong> sem critérios clínicos (morfologia policística é fisiológica nessa faixa).</li>
+            <li>Painéis de alergias alimentares / "teste de sensibilidade alimentar" e oligoelementos sem hipótese clínica.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 4: DECISÃO TERAPÊUTICA INTEGRADA                                -->
+    <!-- =================================================================== -->
+    <section id="tab-terapeutica" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Fase do Tratamento</label>
+          <select id="inp-fase" onchange="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+            <option value="preparacao">Preparação (2–6 semanas)</option>
+            <option value="deficit" selected>Déficit Ativo (Emagrecimento)</option>
+            <option value="manutencao">Manutenção (Consolidação 24m)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Orçamento / Acesso a Fármacos</label>
+          <select id="inp-orcamento" onchange="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+            <option value="padrao">Acesso a Incretínicos (Semaglutida / Tirzepatida)</option>
+            <option value="restrito">Orçamento Restrito (Liraglutida / Genéricos / Comportamental)</option>
+            <option value="nao_injetavel">Intolerante a Injeções (Via Oral)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Em uso de Agonista de Incretina / Saciedade Intensa?</label>
+          <select id="inp-incretina-ativo" onchange="window.recalculateAll()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+            <option value="sim">Sim (eleva alvo proteico e ativa Quarter FFM Rule)</option>
+            <option value="nao">Não</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-slate-900">Conduta Farmacológica & Cirúrgica</h2>
+            <span class="text-xs text-slate-400">Cap. 14, 15 e 16</span>
+          </div>
+          <div id="box-farmaco" class="space-y-3 text-sm"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-slate-900">Proteína & Estratégia Nutricional</h2>
+            <span class="text-xs text-slate-400">Cap. 8 e 9</span>
+          </div>
+          <div id="box-nutricao" class="space-y-3 text-sm"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-slate-900">Prescrição de Exercício Físico</h2>
+            <span class="text-xs text-slate-400">Cap. 10 e 11</span>
+          </div>
+          <div id="box-exercicio" class="space-y-3 text-sm"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-slate-900">Suplementos (Evidência) & Comportamental</h2>
+            <span class="text-xs text-slate-400">Cap. 12, 20 e 21</span>
+          </div>
+          <div id="box-suplementos" class="space-y-3 text-sm"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 class="text-sm font-bold text-slate-900">Guia Rápido de Titulação Farmacológica (Cap. 14 e 17.3)</h3>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 font-semibold">Paciente sensível: repetir degrau 2–4 sem se náusea</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <th class="p-3 font-semibold">Fármaco</th>
+                <th class="p-3 font-semibold">Via / Freq.</th>
+                <th class="p-3 font-semibold">Titulação Padrão</th>
+                <th class="p-3 font-semibold">Dose-Alvo</th>
+                <th class="p-3 font-semibold">Eficácia Média</th>
+                <th class="p-3 font-semibold">Destaque Clínico</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Semaglutida</td>
+                <td class="p-3">SC semanal</td>
+                <td class="p-3">0,25 → 0,5 → 1,0 → 1,7 → 2,4 mg (a cada 4 sem)</td>
+                <td class="p-3 font-semibold">2,4 mg/sem</td>
+                <td class="p-3">15–17% (STEP)</td>
+                <td class="p-3">Redução de eventos CV (SELECT) e benefício renal (FLOW)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Tirzepatida</td>
+                <td class="p-3">SC semanal</td>
+                <td class="p-3">2,5 → 5 → 7,5 → 10 → 12,5 → 15 mg (a cada 4 sem)</td>
+                <td class="p-3 font-semibold">10–15 mg/sem</td>
+                <td class="p-3">20–26% (SURMOUNT)</td>
+                <td class="p-3">Maior perda (SURMOUNT-5), AOS (SURMOUNT-OSA), ICFEp (SUMMIT)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Liraglutida</td>
+                <td class="p-3">SC diária</td>
+                <td class="p-3">0,6 → 1,2 → 1,8 → 2,4 → 3,0 mg (≥1 sem/degrau)</td>
+                <td class="p-3 font-semibold">3,0 mg/dia</td>
+                <td class="p-3">5–8%</td>
+                <td class="p-3">Alternativa de menor custo relativo entre incretínicos</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Bupropiona + Naltrexona</td>
+                <td class="p-3">VO diária</td>
+                <td class="p-3">Titulação semanal até 2 comp 2x/dia (32/360 mg)</td>
+                <td class="p-3 font-semibold">32/360 mg/dia</td>
+                <td class="p-3">5–6%</td>
+                <td class="p-3">Útil em beliscamento/compulsão; CI: HAS descontrolada, epilepsia, bulimia</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Orlistate</td>
+                <td class="p-3">VO 3x/dia</td>
+                <td class="p-3">120 mg junto às 3 refeições principais</td>
+                <td class="p-3 font-semibold">360 mg/dia</td>
+                <td class="p-3">3–5%</td>
+                <td class="p-3">Seguro em HAS/DCV; atenção a esteatorreia e vitaminas lipossolúveis</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 5: ALTA PERFORMANCE & INJETÁVEIS (MÓDULO INTEGRADO)             -->
+    <!-- =================================================================== -->
+    <section id="tab-performance" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Protocolos de Alta Performance, Injetáveis & Prescrição Memed</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Marque os itens desejados para montar automaticamente o <strong>Bloco A (Prescrição Memed)</strong> na Aba 7, já separado por via de administração.</p>
+        </div>
+        <button type="button" onclick="window.switchTab('prontuario')" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+          Ver Receita Memed (Aba 7) →
+        </button>
+      </div>
+
+      <!-- Alerta dinâmico do Eixo Gonadal na Aba 5 -->
+      <div id="ap-gonadal-alert" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 text-xs text-rose-900 flex items-start gap-3">
+        <span class="text-lg leading-none">🛑</span>
+        <div>
+          <strong class="text-sm block">TRAVA DE SEGURANÇA DO EIXO GONADAL ATIVA (IMC ≥ 35 sem hipogonadismo confirmado)</strong>
+          <p class="mt-0.5">Alto risco de aromatização periférica, piora de estradiol, retenção hídrica e eritrocitose. <strong>Desaconselhado iniciar Testosterona/Nandrolona neste momento.</strong> Priorize desinflamar o terreno biológico e reduzir gordura visceral antes de qualquer modulação androgênica.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- F) Fármaco Antiobesidade Principal & Suplementos Base -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">F) Antiobesidade Principal & Base Oral</h3>
+              <p class="text-xs text-slate-500">Composição rápida para o Bloco A da Receita</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">SC / VO</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="semaglutida" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Semaglutida SC</span>
+                <span class="text-[11px] text-slate-500">0,25 mg/sem × 4 sem (titulação padrão)</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="tirzepatida" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Tirzepatida SC</span>
+                <span class="text-[11px] text-slate-500">2,5 mg/sem × 4 sem (titulação padrão)</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="liraglutida" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Liraglutida SC</span>
+                <span class="text-[11px] text-slate-500">0,6 mg/dia (subir 0,6 mg/sem até 3,0 mg)</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="bup_naltrexona" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Bupropiona + Naltrexona VO</span>
+                <span class="text-[11px] text-slate-500">Titulação semanal até 2 comp 2x/dia</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="orlistate" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Orlistate 120 mg VO</span>
+                <span class="text-[11px] text-slate-500">1 cáps junto às 3 refeições principais</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="metformina" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Metformina XR 500 mg VO</span>
+                <span class="text-[11px] text-slate-500">1 a 3 comp/dia após o jantar (RI/DM2/SOP)</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="creatina" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Creatina Monohidratada 5 g VO</span>
+                <span class="text-[11px] text-slate-500">Uso contínuo diário (preservação muscular)</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="psyllium" onchange="window.recalculateAll()" />
+              <div>
+                <span class="font-bold text-slate-900 block">Psyllium 5 g VO</span>
+                <span class="text-[11px] text-slate-500">1 sachê em 250 mL de água antes do almoço/jantar</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- A) Protocolos Intramusculares (IM) — STIN Pharma / INJEMED -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">A) Protocolos Intramusculares (IM)</h3>
+              <p class="text-xs text-slate-500">STIN Pharma / INJEMED — Aplicação glútea profunda</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-brand-100 text-brand-800 text-[11px] font-bold">USO IM</span>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="IM" data-id="hepa_detox" onchange="window.recalculateAll()" />
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-slate-900">Hepa Detox SIS H11</span>
+                  <span id="badge-hepa_detox" class="hidden px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] font-bold">Sugerido para este perfil</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Curcumina 100mg/ml + L-Lisina 150mg/ml + NAC 150mg/ml + Lidocaína 2% (5ml) + L-Metionina 50mg/ml (2ml) + Inositol 10%/Taurina 10% (2ml). IM profundo (fracionar se &gt;5ml).</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="IM" data-id="compulsi_free" onchange="window.recalculateAll()" />
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-slate-900">Compulsi Free (Ansiedade / Doce / Compulsão)</span>
+                  <span id="badge-compulsi_free" class="hidden px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] font-bold">Sugerido para este perfil</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Cromo Picolinato 100mcg/ml + L-Theanina 30mg/ml + 5-OH-Triptofano 2,5mg/ml + L-Fenilalanina 20mg/ml (5ml). IM profundo.</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="IM" data-id="hyper_mass" onchange="window.recalculateAll()" />
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-slate-900">Hyper Mass SIS M03 (Anticatabólico / Quarter FFM)</span>
+                  <span id="badge-hyper_mass" class="hidden px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] font-bold">Sugerido para este perfil</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">L-Ornitina Alfa Cetoglutarato 250mg/ml (2ml) + HMB 25mg/ml (2ml) + L-Carnitina 300mg/ml (2ml) + L-Arginina 500mg/ml (2ml). IM profundo (fracionar em 2 glúteos).</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="IM" data-id="vit_d_ataque" onchange="window.recalculateAll()" />
+              <div class="flex-1">
+                <span class="font-bold text-slate-900">Ataque Vitamina D3 (600.000 UI/ml — 1 ml)</span>
+                <p class="text-[11px] text-slate-500 mt-0.5">Dose única IM profunda (corrigir deficiência grave de 25-OH Vitamina D).</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="IM" data-id="lipedema_5sem" onchange="window.recalculateAll()" />
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-slate-900">Protocolo Lipedema (Faseado 5 Semanas)</span>
+                  <span id="badge-lipedema_5sem" class="hidden px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] font-bold">Sugerido para este perfil</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Mesclas semanais alternando NAC, Arginina, Carnitina, Morosil, Furosemida, Curcumina, Resveratrol e Mesoglicano (IM/ID conforme fase).</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- B) Protocolos Endovenosos (EV) & E) GH -->
+        <div class="space-y-6">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">B) Protocolos Endovenosos (EV)</h3>
+                <p class="text-xs text-slate-500">Infusão lenta em consultório / soroterapia</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 text-[11px] font-bold">USO EV</span>
+            </div>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="EV" data-id="recovery_ev" onchange="window.recalculateAll()" />
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-slate-900">Recovery Muscular (Pós-Treino / Anticatabólico)</span>
+                  <span id="badge-recovery_ev" class="hidden px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] font-bold">Sugerido para este perfil</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Pool de Aminoácidos (L-Leucina 50mg, L-Isoleucina 50mg, L-Valina 50mg, L-Ornitina 80mg, Alanil Glutamina 250mg, Taurina, L-Citrulina, NAC, Glicina, Lisina, Prolina) — Ampola 10ml. Diluir em 100ml SF 0,9%, correr em 30–40 min EV.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">E) Hormônio do Crescimento (GH — SC)</h3>
+                <p class="text-xs text-slate-500">Somatropina recombinante — Monitorar IGF-1 e glicemia</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-bold">USO SC</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="omnitrope_10" onchange="window.recalculateAll()" />
+                <div><span class="font-bold text-slate-900 block">Omnitrope 10 mg (30 UI)</span><span class="text-[11px] text-slate-500">SC noturno conforme dose UI/dia</span></div>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="omnitrope_15" onchange="window.recalculateAll()" />
+                <div><span class="font-bold text-slate-900 block">Omnitrope 15 mg (45 UI)</span><span class="text-[11px] text-slate-500">SC noturno conforme dose UI/dia</span></div>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="genotropin_12" onchange="window.recalculateAll()" />
+                <div><span class="font-bold text-slate-900 block">Genotropin 12 mg (36 UI)</span><span class="text-[11px] text-slate-500">Caneta GoQuick SC noturno</span></div>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="genotropin_53" onchange="window.recalculateAll()" />
+                <div><span class="font-bold text-slate-900 block">Genotropin 5,3 mg (16 UI)</span><span class="text-[11px] text-slate-500">Caneta GoQuick SC noturno</span></div>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="criscy_12" onchange="window.recalculateAll()" />
+                <div><span class="font-bold text-slate-900 block">Criscy 12 UI (Refil)</span><span class="text-[11px] text-slate-500">SC noturno conforme titulação</span></div>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="criscy_30" onchange="window.recalculateAll()" />
+                <div><span class="font-bold text-slate-900 block">Criscy 30 UI (Refil)</span><span class="text-[11px] text-slate-500">SC noturno conforme titulação</span></div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- C) Cannabis Medicinal (CBD Full Spectrum — Austral Hemp / H3) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-bold text-slate-900">C) Cannabis Medicinal (CBD Full Spectrum)</h3>
+                <span id="badge-cbd" class="hidden px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] font-bold">Sugerido para este perfil</span>
+              </div>
+              <p class="text-xs text-slate-500">Austral Hemp / H3 — Regra: "Começar baixo, subir devagar"</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-[11px] font-semibold text-slate-600">Dose inicial:</label>
+              <select id="inp-cbd-dose" onchange="window.recalculateAll()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold text-brand-700 outline-none">
+                <option value="10 mg/dia (5 mg 12/12h)">10 mg/dia</option>
+                <option value="15 mg/dia (à noite ou dividido)">15 mg/dia</option>
+                <option value="20 mg/dia (10 mg 12/12h)" selected>20 mg/dia</option>
+                <option value="30 mg/dia (15 mg 12/12h)">30 mg/dia</option>
+                <option value="40 mg/dia (20 mg 12/12h)">40 mg/dia</option>
+                <option value="50 mg/dia (25 mg 12/12h)">50 mg/dia</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="cbd_bienestar" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Bienestar 1.000 mg</span><span class="text-[11px] text-slate-500">Óleo sublingual — foco bem-estar/leve</span></div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="cbd_calma" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Calma 2.000 mg</span><span class="text-[11px] text-slate-500">Óleo sublingual — ansiedade/estresse</span></div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="cbd_sleep" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Sleep 3.000 mg</span><span class="text-[11px] text-slate-500">Óleo sublingual — insônia/sono reparador</span></div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="cbd_fatburn" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Fat Burn 5.000 mg</span><span class="text-[11px] text-slate-500">Óleo sublingual — suporte metabólico/apetite</span></div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="cbd_algia" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Algia 6.000 mg</span><span class="text-[11px] text-slate-500">Óleo sublingual — dor crônica/inflamação</span></div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="VO" data-id="cbd_gomitas" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Gomitas 600 mg (Mango/Frutilla)</span><span class="text-[11px] text-slate-500">Via oral — 1 goma/dia (praticidade)</span></div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer sm:col-span-2">
+              <input type="checkbox" class="ap-cb mt-0.5 w-4 h-4 accent-brand-600 rounded" data-via="TOPICO" data-id="cbd_pomada" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Pomada Muscle & Joint Gel 500 mg</span><span class="text-[11px] text-slate-500">Uso tópico — aplicar sobre articulações/músculos doloridos 2 a 3x/dia</span></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- D) Pellets / Implantes Absorvíveis (Duração 6 meses — SC) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 lg:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">D) Pellets / Implantes Absorvíveis (Duração ~6 meses — SC)</h3>
+              <p class="text-xs text-slate-500">Implante subcutâneo em região glútea sob anestesia local — selecione o ativo e a dosagem</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-800 text-[11px] font-bold">IMPLANTE SC</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div id="card-pellet-testo" class="p-3 rounded-xl border border-slate-200 space-y-2 transition">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_testo" onchange="window.recalculateAll()" />
+                <span class="font-bold text-slate-900">Testosterona Base</span>
+              </label>
+              <select id="dose-pellet-testo" onchange="window.recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none">
+                <option value="50 mg">50 mg (Feminino / Baixa)</option>
+                <option value="100 mg">100 mg</option>
+                <option value="200 mg" selected>200 mg</option>
+                <option value="300 mg">300 mg (Masculino)</option>
+              </select>
+              <p id="warn-pellet-testo" class="hidden text-[11px] font-bold text-rose-700">⚠️ Bloqueio/Alerta: IMC ≥ 35 sem hipogonadismo confirmado.</p>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between gap-1">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_gestrinona" onchange="window.recalculateAll()" />
+                  <span class="font-bold text-slate-900">Gestrinona</span>
+                </label>
+                <span id="badge-pellet_gestrinona" class="hidden px-1.5 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[10px] font-bold">Sugerido</span>
+              </div>
+              <select id="dose-pellet-gestrinona" onchange="window.recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none">
+                <option value="25 mg">25 mg</option>
+                <option value="35 mg" selected>35 mg</option>
+                <option value="50 mg">50 mg</option>
+                <option value="100 mg">100 mg</option>
+              </select>
+              <p class="text-[11px] text-slate-500">Foco: lipedema, endometriose, hipertrofia feminina</p>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_estradiol" onchange="window.recalculateAll()" />
+                <span class="font-bold text-slate-900">Estradiol</span>
+              </label>
+              <select id="dose-pellet-estradiol" onchange="window.recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none">
+                <option value="25 mg" selected>25 mg</option>
+                <option value="50 mg">50 mg</option>
+              </select>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_oxandrolona" onchange="window.recalculateAll()" />
+                <span class="font-bold text-slate-900">Oxandrolona</span>
+              </label>
+              <select id="dose-pellet-oxandrolona" onchange="window.recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none">
+                <option value="50 mg" selected>50 mg</option>
+                <option value="100 mg">100 mg</option>
+              </select>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_anastrozol" onchange="window.recalculateAll()" />
+                <span class="font-bold text-slate-900">Anastrozol</span>
+              </label>
+              <select id="dose-pellet-anastrozol" onchange="window.recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none">
+                <option value="5 mg" selected>5 mg</option>
+                <option value="10 mg">10 mg</option>
+              </select>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_tadalafil" onchange="window.recalculateAll()" />
+                <span class="font-bold text-slate-900">Tadalafil</span>
+              </label>
+              <select id="dose-pellet-tadalafil" onchange="window.recalculateAll()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none">
+                <option value="25 mg">25 mg</option>
+                <option value="50 mg" selected>50 mg</option>
+                <option value="100 mg">100 mg</option>
+                <option value="200 mg">200 mg</option>
+              </select>
+            </div>
+
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_metformina" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Metformina 200 mg</span><span class="text-[11px] text-slate-500">Pellet absorvível SC</span></div>
+            </label>
+
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_resveratrol" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Resveratrol 200 mg</span><span class="text-[11px] text-slate-500">Antioxidante / Longevidade SC</span></div>
+            </label>
+
+            <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="ap-cb w-4 h-4 accent-brand-600 rounded" data-via="SC" data-id="pellet_melatonina" onchange="window.recalculateAll()" />
+              <div><span class="font-bold text-slate-900 block">Melatonina 100 mg</span><span class="text-[11px] text-slate-500">Ciclo circadiano / Sono SC</span></div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 6: RETORNO, MASSA MAGRA, EFEITOS ADVERSOS E DESMAME             -->
+    <!-- =================================================================== -->
+    <section id="tab-retorno" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Calculadora de Retorno & Massa Magra</h2>
+              <p class="text-xs text-slate-500">Critérios objetivos de resposta e alarme Quarter FFM</p>
+            </div>
+            <span class="text-xs text-slate-400">Cap. 6, 11 e 14</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Peso Inicial (kg)</label>
+              <input id="ret-peso-ini" type="number" step="0.1" value="98.0" oninput="window.calcRetorno()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Peso Atual (kg)</label>
+              <input id="ret-peso-atu" type="number" step="0.1" value="91.5" oninput="window.calcRetorno()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tempo (semanas)</label>
+              <input id="ret-semanas" type="number" min="1" max="150" value="12" oninput="window.calcRetorno()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Perda Massa Magra (kg)</label>
+              <input id="ret-mm-perdida" type="number" step="0.1" placeholder="Opcional (BIA/DEXA)" oninput="window.calcRetorno()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+          </div>
+
+          <div id="box-retorno-res" class="space-y-2.5 text-xs"></div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Manejo Rápido de Efeitos Adversos (Cap. 17)</h2>
+              <p class="text-xs text-slate-500">Selecione o sintoma para ver 1ª linha, 2ª linha e critério de suspensão</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2" id="ae-buttons"></div>
+          <div id="ae-detail" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-sm"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-bold text-slate-900">Protocolo de Manutenção & Desmame (Cap. 19)</h3>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Gatilho +3% / +5%</span>
+          </div>
+          <ol class="text-xs text-slate-700 space-y-1.5 list-decimal pl-4">
+            <li><strong>Pactuar critério de retorno antes de reduzir:</strong> ganho ≥ 3% do menor peso sustentado ou +2 cm de cintura = alerta precoce; +5% = reintervenção obrigatória.</li>
+            <li><strong>Redução escalonada:</strong> diminuir 1 degrau de dose a cada 4 semanas, com pesagem semanal.</li>
+            <li><strong>Blindagem em cada degrau:</strong> proteína ≥ 1,2–1,6 g/kg ajustado, treino resistido ≥ 2x/sem, registro alimentar mínimo.</li>
+            <li><strong>Plano de contingência escrito:</strong> qual degrau retomar e quando agendar consulta de resgate (45 min, sem julgamento).</li>
+            <li><strong>Cronograma 24 meses:</strong> meses 0–3 mensal; 4–12 bimestral (BIA/DEXA semestral); 13–24 trimestral.</li>
+          </ol>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-bold text-slate-900">Iniciou Tratamento sem Acompanhamento (Cap. 18)</h3>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Acolhimento</span>
+          </div>
+          <blockquote class="text-xs italic bg-slate-50 border-l-4 border-brand-500 p-3 rounded-r-xl text-slate-700">
+            "Obrigada(o) por ter trazido isso. Isso acontece muito e o importante agora é entender o que você usou e como você está. Não vou julgar nada — minha tarefa é garantir segurança e montar um plano correto a partir daqui."
+          </blockquote>
+          <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+            <li><strong>Origem não verificada / manipulado irregular:</strong> suspender e substituir por produto registrado (risco de dosagem, pureza e cadeia de frio).</li>
+            <li><strong>Risco imediato:</strong> rastrear dor pancreática, desidratação, ingestão &lt; 800 kcal/dia, perda &gt; 1,5%/sem e uso oculto de insulina/T4.</li>
+            <li><strong>Exames imediatos:</strong> hemograma, creatinina + eletrólitos, TGO/TGP/GGT, glicemia/HbA1c, lipase (se dor), TSH, Vit D, B12, ferritina, perfil lipídico + dinamometria.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 7: EXPORTAÇÃO MEMED (4 BLOCOS) + PRONTUÁRIO & ORIENTAÇÕES       -->
+    <!-- =================================================================== -->
+    <section id="tab-prontuario" class="tab-panel hidden space-y-6">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Exportação Direta para o Memed (4 Blocos)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Copie cada bloco individualmente para colar diretamente na prescrição digital Memed.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- BLOCO A -->
+          <div class="bg-white rounded-2xl shadow-sm border-2 border-brand-200 p-5 flex flex-col space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded-md bg-brand-600 text-white text-[10px] font-bold uppercase">Bloco A</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Prescrição Médica (por Via de Administração)</h3>
+              </div>
+              <button type="button" onclick="window.copyText('memed-bloco-a', 'Bloco A (Prescrição) copiado para o Memed!')" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition shrink-0">
+                Copiar Bloco A
+              </button>
+            </div>
+            <textarea id="memed-bloco-a" rows="13" class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+          </div>
+
+          <!-- BLOCO B -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold uppercase">Bloco B</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Exames Baseline (Agora — Camadas 1, 2 e 3)</h3>
+              </div>
+              <button type="button" onclick="window.copyText('memed-bloco-b', 'Bloco B (Exames Baseline) copiado para o Memed!')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
+                Copiar Bloco B
+              </button>
+            </div>
+            <textarea id="memed-bloco-b" rows="13" class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+          </div>
+
+          <!-- BLOCO C -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-bold uppercase">Bloco C</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Exames de Retorno (45–60 Dias — Proteção de Órgãos)</h3>
+              </div>
+              <button type="button" onclick="window.copyText('memed-bloco-c', 'Bloco C (Exames Retorno) copiado para o Memed!')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shrink-0">
+                Copiar Bloco C
+              </button>
+            </div>
+            <textarea id="memed-bloco-c" rows="11" class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+          </div>
+
+          <!-- BLOCO D -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-[10px] font-bold uppercase">Bloco D</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Orientações Práticas (Receituário Memed)</h3>
+              </div>
+              <button type="button" onclick="window.copyText('memed-bloco-d', 'Bloco D (Orientações) copiado para o Memed!')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition shrink-0">
+                Copiar Bloco D
+              </button>
+            </div>
+            <textarea id="memed-bloco-d" rows="11" class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <hr class="border-slate-200" />
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Evolução Estruturada para Prontuário</h2>
+              <p class="text-xs text-slate-500">Pronto para copiar e colar no seu prontuário eletrônico</p>
+            </div>
+            <button type="button" onclick="window.copyText('txt-prontuario', 'Evolução copiada para o prontuário!')" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+              Copiar Prontuário
+            </button>
+          </div>
+          <textarea id="txt-prontuario" rows="18" class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Plano Detalhado ao Paciente</h2>
+              <p class="text-xs text-slate-500">Linguagem centrada na pessoa, sem promessa de resultado (CFM 2.336/2023)</p>
+            </div>
+            <button type="button" onclick="window.copyText('txt-paciente', 'Plano ao paciente copiado!')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+              Copiar Plano
+            </button>
+          </div>
+          <textarea id="txt-paciente" rows="18" class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 leading-relaxed focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // UTILITÁRIOS SEGUROS DE DOM (EVITA ERROS EM CAMPOS AUSENTES)
+    // =========================================================================
+    function $(id) {
+      return document.getElementById(id);
+    }
+    function setText(id, text) {
+      const el = $(id);
+      if (el) el.textContent = text;
+    }
+    function setHTML(id, html) {
+      const el = $(id);
+      if (el) el.innerHTML = html;
+    }
+    function setVal(id, val) {
+      const el = $(id);
+      if (el) el.value = val;
+    }
+    function getVal(id, fallback = '') {
+      const el = $(id);
+      return el ? el.value : fallback;
+    }
+
+    // =========================================================================
+    // DADOS CLÍNICOS ESTRUTURADOS (COMPÊNDIO + ALTA PERFORMANCE)
+    // =========================================================================
+    const COMORB_LABELS = {
+      has: 'Hipertensão Arterial',
+      dm2: 'Diabetes Mellitus tipo 2',
+      predm: 'Pré-diabetes / Resistência à Insulina',
+      dislip: 'Dislipidemia',
+      esteatose: 'Esteatose Hepática (MASLD)',
+      aos: 'Apneia Obstrutiva do Sono',
+      sop: 'Síndrome dos Ovários Policísticos (SOP)',
+      artrose_leve: 'Osteoartrite leve/moderada',
+      lipedema: 'Lipedema / Celulite',
+      insonia_ansiedade_dor: 'Insônia / Ansiedade / Dor Crônica',
+      dcv: 'Doença Cardiovascular Estabelecida',
+      icfep: 'Insuficiência Cardíaca com FE Preservada',
+      drc: 'Doença Renal Crônica',
+      artropatia_grave: 'Artropatia Limitante / AOS Grave',
+      estagio4: 'Comorbidade Grave Incapacitante'
+    };
+
+    const ADVERSE_EFFECTS = [
+      {
+        id: 'nausea',
+        title: 'Náusea',
+        freq: '10–40%',
+        line1: 'Titulação mais lenta (repetir degrau ou pausa de 2 semanas); refeições pequenas e frequentes; reduzir gordura e volume; líquidos entre as refeições; gengibre/chá.',
+        line2: 'Antiemético de curto prazo na dose de pico (ondansetrona 4–8 mg ou dimenidrinato 50 mg conforme bula — não usar de rotina).',
+        stop: 'Náusea persistente > 2 semanas na dose mínima eficaz ou sinais de gastroparesia (vômito de alimento antigo) → reduzir dose ou suspender.'
+      },
+      {
+        id: 'constipacao',
+        title: 'Constipação',
+        freq: '10–25%',
+        line1: 'Fibras 25–35 g/dia + hidratação (~30 mL/kg/dia) + Psyllium 5–10 g com água.',
+        line2: 'Laxativo osmótico (macrogol 17 g/dia ou lactulose); estimulante ocasional; lubiprostona 8–24 mcg em casos refratários. Revisar fármacos concomitantes.',
+        stop: 'Refratária com impacto importante na qualidade de vida ou sinais de suboclusão.'
+      },
+      {
+        id: 'vomito',
+        title: 'Vômito',
+        freq: '5–15%',
+        line1: 'Pausa da dose, reidratação oral rigorosa e fracionada; avaliar risco de desidratação e lesão renal aguda (revisar diuréticos e iSGLT2).',
+        line2: 'Reiniciar em degrau anterior com titulação lenta após resolução completa.',
+        stop: 'Vômito recorrente, persistente ou com desidratação/distúrbio eletrolítico → suspender e investigar.'
+      },
+      {
+        id: 'diarreia',
+        title: 'Diarreia',
+        freq: '5–20%',
+        line1: 'Fibras solúveis (psyllium 5 g), hidratação, reduzir alimentos gordurosos/ultraprocessados.',
+        line2: 'Loperamida ocasional; probiótico; exclusão temporária de lactose; revisar metformina ou outros fármacos.',
+        stop: 'Persistente > 2 semanas ou acompanhada de desidratação.'
+      },
+      {
+        id: 'refluxo',
+        title: 'Refluxo / Pirose',
+        freq: '5–10%',
+        line1: 'Refeições menores, jantar ≥ 3 h antes de deitar, elevar cabeceira, evitar gordura/cafeína à noite.',
+        line2: 'Inibidor de bomba de prótons (ex: omeprazol 20 mg) enquanto sintomático.',
+        stop: 'Refratário apesar de otimização dietética e IBP.'
+      },
+      {
+        id: 'dor_abd',
+        title: 'Dor Abdominal / Alarme',
+        freq: '5–15%',
+        line1: 'Se leve/distensão: dieta leve, revisar porção, gordura e excesso de fibra.',
+        line2: 'Se dor em hipocôndrio direito → USG (colelitíase). Se dor epigástrica intensa irradiada → lipase (>3x) e avaliação hospitalar (pancreatite).',
+        stop: 'Dor intensa, suspeita de pancreatite, colecistite ou obstrução intestinal → SUSPENDER imediatamente e encaminhar urgência.'
+      },
+      {
+        id: 'fadiga',
+        title: 'Fadiga / Queda de Cabelo',
+        freq: '10–20%',
+        line1: 'Rever ingestão calórica total (evitar < 1.000 kcal/dia) e fechar alvo proteico (1,6–2,4 g/kg ajustado).',
+        line2: 'Dosar e corrigir TSH, vitamina D, ferritina, zinco e vitamina B12; reduzir velocidade de perda para ≤ 1%/semana.',
+        stop: 'Fadiga incapacitante ou desnutrição/perda de massa magra progressiva.'
+      }
+    ];
+
+    let selectedAE = 'nausea';
+    let lastExamListText = '';
+    let lastAnamneseText = '';
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE ABAS (ESCOPO GLOBAL + EVENT LISTENERS)
+    // =========================================================================
+    window.switchTab = function (tabId) {
+      try {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        const target = $('tab-' + tabId);
+        if (target) {
+          target.classList.remove('hidden');
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          if (btn.dataset.tab === tabId) {
+            btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-brand-50 text-brand-700 border border-brand-200';
+          } else {
+            btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition border border-transparent';
+          }
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        console.error('Erro ao alternar aba:', err);
+      }
+    };
+
+    window.showToast = function (message) {
+      const toast = $('toast');
+      const msg = $('toast-msg');
+      if (!toast || !msg) return;
+      msg.textContent = message;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2600);
+    };
+
+    // Cópia segura para iframe usando document.execCommand('copy')
+    window.copyRawText = function (text, successMsg) {
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = text || '';
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        window.showToast(successMsg);
+      } catch (e) {
+        window.showToast('Não foi possível copiar automaticamente. Selecione o texto manualmente.');
+      }
+    };
+
+    window.copyText = function (elementId, successMsg) {
+      const el = $(elementId);
+      if (!el) return;
+      window.copyRawText(el.value, successMsg);
+    };
+
+    window.copyExams = function () {
+      window.copyRawText(lastExamListText, 'Pedido de exames copiado!');
+    };
+
+    window.copyAnamnese = function () {
+      window.copyRawText(lastAnamneseText, 'Resumo da Anamnese copiado!');
+    };
+
+    window.appendMotivationalPhrase = function (phrase) {
+      const inp = $('anam-b10-obs');
+      if (!inp) return;
+      inp.value = inp.value ? `${inp.value} | ${phrase}` : phrase;
+      window.recalculateAll();
+      window.showToast('Frase motivacional adicionada às anotações.');
+    };
+
+    window.syncFromAnamnese = function (type) {
+      try {
+        const setAlarm = (val, checked) => {
+          const cb = document.querySelector(`.alarm-cb[value="${val}"]`);
+          if (cb) cb.checked = !!checked;
+        };
+
+        if (type === 'ronco') {
+          const anySono = Array.from(document.querySelectorAll('.anam-sono-sync')).some(c => c.checked);
+          setAlarm('ronco', anySono);
+        } else if (type === 'meds_obesogenicos') {
+          const anyMed = Array.from(document.querySelectorAll('.anam-med-sync')).some(c => c.checked);
+          setAlarm('meds_obesogenicos', anyMed);
+        } else if (type === 'compulsao') {
+          const count = Array.from(document.querySelectorAll('.compulsao-q')).filter(c => c.checked).length;
+          setAlarm('compulsao', count >= 2);
+        } else if (type === 'ci_incretina') {
+          const el = $('seg-ci-incretina');
+          setAlarm('ci_incretina', el ? el.checked : false);
+        } else if (type === 'gestacao') {
+          const el = $('seg-gestacao');
+          setAlarm('gestacao', el ? el.checked : false);
+        } else if (type === 'sem_acomp') {
+          const el = $('seg-sem-acomp');
+          const checked = el ? el.checked : false;
+          setAlarm('sem_acomp', checked);
+          const box = $('box-sem-acomp-detalhes');
+          if (box) box.classList.toggle('hidden', !checked);
+        }
+
+        window.recalculateAll();
+      } catch (err) {
+        console.error('Erro na sincronização da anamnese:', err);
+      }
+    };
+
+    window.resetForm = function () {
+      try {
+        setVal('inp-nome', '');
+        setVal('inp-sexo', 'F');
+        setVal('inp-idade', '42');
+        setVal('inp-peso', '94.0');
+        setVal('inp-altura', '165');
+        setVal('inp-cintura', '102');
+        setVal('inp-etnia', 'geral');
+        setVal('inp-preensao', '');
+        setVal('inp-sentar5', '');
+        setVal('inp-marcha', '');
+        setVal('inp-fenotipo', 'metabolico_ruim');
+        setVal('inp-fase', 'deficit');
+        setVal('inp-orcamento', 'padrao');
+        setVal('inp-incretina-ativo', 'sim');
+        setVal('inp-cbd-dose', '20 mg/dia (10 mg 12/12h)');
+        setVal('anam-prontidao', '8');
+
+        document.querySelectorAll('#tab-anamnese input[type="text"], #tab-anamnese textarea').forEach(el => {
+          el.value = '';
+        });
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.checked = false;
+        });
+
+        const boxSA = $('box-sem-acomp-detalhes');
+        if (boxSA) boxSA.classList.add('hidden');
+
+        window.recalculateAll();
+        window.switchTab('anamnese');
+        window.showToast('Formulário reiniciado para novo paciente.');
+      } catch (err) {
+        console.error('Erro ao reiniciar formulário:', err);
+      }
+    };
+
+    // =========================================================================
+    // MOTOR DE PRESCRIÇÃO MEMED (BLOCO A — POR VIA DE ADMINISTRAÇÃO)
+    // =========================================================================
+    function buildMemedBlockA() {
+      const cbdDose = getVal('inp-cbd-dose', '20 mg/dia (10 mg 12/12h)');
+      const dTesto = getVal('dose-pellet-testo', '200 mg');
+      const dGest = getVal('dose-pellet-gestrinona', '35 mg');
+      const dEstra = getVal('dose-pellet-estradiol', '25 mg');
+      const dOxan = getVal('dose-pellet-oxandrolona', '50 mg');
+      const dAnast = getVal('dose-pellet-anastrozol', '5 mg');
+      const dTada = getVal('dose-pellet-tadalafil', '50 mg');
+
+      const PRESCRIPTION_MAP = {
+        bup_naltrexona: '• Cloridrato de Bupropiona 90 mg + Cloridrato de Naltrexona 8 mg — Comprimidos LP\n   Posologia: Sem 1: 1 comp manhã; Sem 2: 1 comp manhã + 1 noite; Sem 3: 2 comp manhã + 1 noite; Sem 4 em diante: 2 comp 12/12h.',
+        orlistate: '• Orlistate 120 mg — Cápsulas\n   Posologia: Tomar 1 cápsula junto às 3 refeições principais (café, almoço e jantar).',
+        metformina: '• Cloridrato de Metformina XR 500 mg — Comprimidos LP\n   Posologia: Tomar 1 a 3 comprimidos ao dia, logo após o jantar (conforme tolerância gastrointestinal).',
+        creatina: '• Creatina Monohidratada 100% Pura — Pó\n   Posologia: Dissolver 5 g (1 dosador) em 200 mL de água, 1 vez ao dia, uso contínuo.',
+        psyllium: '• Psyllium (Plantago ovata) 5 g — Sachês\n   Posologia: Dissolver 1 sachê em 250 mL de água e ingerir imediatamente, 20 min antes do almoço e/ou jantar.',
+        cbd_bienestar: `• Óleo CBD Full Spectrum — Bienestar 1.000 mg (Austral Hemp / H3)\n   Posologia: Iniciar com ${cbdDose} via sublingual (manter 60 segundos sob a língua). Titular devagar.`,
+        cbd_calma: `• Óleo CBD Full Spectrum — Calma 2.000 mg (Austral Hemp / H3)\n   Posologia: Iniciar com ${cbdDose} via sublingual. Regra: começar baixo e subir devagar a cada 5–7 dias.`,
+        cbd_sleep: `• Óleo CBD Full Spectrum — Sleep 3.000 mg (Austral Hemp / H3)\n   Posologia: Iniciar com ${cbdDose} via sublingual, 60 minutos antes de dormir.`,
+        cbd_fatburn: `• Óleo CBD Full Spectrum — Fat Burn 5.000 mg (Austral Hemp / H3)\n   Posologia: Iniciar com ${cbdDose} via sublingual, dividido antes das refeições principais.`,
+        cbd_algia: `• Óleo CBD Full Spectrum — Algia 6.000 mg (Austral Hemp / H3)\n   Posologia: Iniciar com ${cbdDose} via sublingual para modulação de dor crônica/inflamação.`,
+        cbd_gomitas: `• Gomitas CBD Full Spectrum 600 mg (Mango/Frutilla — Austral Hemp / H3)\n   Posologia: Ingerir 1 goma ao dia (ajuste conforme meta de ${cbdDose}).`,
+        cbd_pomada: '• Pomada Muscle & Joint Gel CBD 500 mg (Austral Hemp / H3)\n   Posologia: Aplicar fina camada com massagem suave nas regiões dolorosas 2 a 3 vezes ao dia.',
+        semaglutida: '• Semaglutida (Caneta Injetável SC)\n   Posologia: Aplicar 0,25 mg via subcutânea, 1x/semana, por 4 semanas. Titulação prevista: 0,5 → 1,0 → 1,7 → 2,4 mg/sem a cada 4 semanas.',
+        tirzepatida: '• Tirzepatida (Caneta Injetável SC)\n   Posologia: Aplicar 2,5 mg via subcutânea, 1x/semana, por 4 semanas. Titulação prevista: +2,5 mg a cada 4 semanas até 10–15 mg/sem.',
+        liraglutida: '• Liraglutida 6 mg/mL (Caneta Injetável SC)\n   Posologia: Aplicar 0,6 mg via subcutânea 1x/dia na 1ª semana; aumentar 0,6 mg/semana até 3,0 mg/dia.',
+        omnitrope_10: '• Somatropina (Omnitrope 10 mg / 30 UI — Refil)\n   Posologia: Aplicar conforme dose individualizada (UI/dia) via subcutânea à noite, alternando sítios.',
+        omnitrope_15: '• Somatropina (Omnitrope 15 mg / 45 UI — Refil)\n   Posologia: Aplicar conforme dose individualizada (UI/dia) via subcutânea à noite, alternando sítios.',
+        genotropin_12: '• Somatropina (Genotropin GoQuick 12 mg / 36 UI)\n   Posologia: Aplicar conforme dose individualizada (UI/dia) via subcutânea à noite.',
+        genotropin_53: '• Somatropina (Genotropin GoQuick 5,3 mg / 16 UI)\n   Posologia: Aplicar conforme dose individualizada (UI/dia) via subcutânea à noite.',
+        criscy_12: '• Somatropina (Criscy 12 UI — Refil)\n   Posologia: Aplicar conforme dose individualizada (UI/dia) via subcutânea à noite.',
+        criscy_30: '• Somatropina (Criscy 30 UI — Refil)\n   Posologia: Aplicar conforme dose individualizada (UI/dia) via subcutânea à noite.',
+        pellet_testo: `• Implante Subcutâneo Absorvível de Testosterona Base ${dTesto}\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).`,
+        pellet_gestrinona: `• Implante Subcutâneo Absorvível de Gestrinona ${dGest}\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).`,
+        pellet_estradiol: `• Implante Subcutâneo Absorvível de Estradiol ${dEstra}\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).`,
+        pellet_oxandrolona: `• Implante Subcutâneo Absorvível de Oxandrolona ${dOxan}\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).`,
+        pellet_anastrozol: `• Implante Subcutâneo Absorvível de Anastrozol ${dAnast}\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).`,
+        pellet_tadalafil: `• Implante Subcutâneo Absorvível de Tadalafil ${dTada}\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).`,
+        pellet_metformina: '• Implante Subcutâneo Absorvível de Metformina 200 mg\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).',
+        pellet_resveratrol: '• Implante Subcutâneo Absorvível de Resveratrol 200 mg\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).',
+        pellet_melatonina: '• Implante Subcutâneo Absorvível de Melatonina 100 mg\n   Posologia: Inserção subcutânea em região glútea sob anestesia local (duração estimada: ~6 meses).',
+        hepa_detox: '• Protocolo Hepa Detox SIS H11 (STIN Pharma / INJEMED)\n   Composição: Curcumina 100mg/ml + L-Lisina 150mg/ml + NAC 150mg/ml + Lidocaína 2% (5ml) + L-Metionina 50mg/ml (2ml) + Inositol 10%/Taurina 10% (2ml).\n   Aplicação: Intramuscular profunda em região glútea (fracionar em 2 sítios se volume > 5 mL), 1x/semana.',
+        compulsi_free: '• Protocolo Compulsi Free (STIN Pharma / INJEMED)\n   Composição: Cromo Picolinato 100mcg/ml + L-Theanina 30mg/ml + 5-OH-Triptofano 2,5mg/ml + L-Fenilalanina 20mg/ml (5ml).\n   Aplicação: Intramuscular profunda em região glútea, 1x/semana.',
+        hyper_mass: '• Protocolo Hyper Mass SIS M03 (STIN Pharma / INJEMED — Anticatabólico/mTOR)\n   Composição: L-Ornitina Alfa Cetoglutarato 250mg/ml (2ml) + HMB 25mg/ml (2ml) + L-Carnitina 300mg/ml (2ml) + L-Arginina 500mg/ml (2ml).\n   Aplicação: Intramuscular profunda em região glútea (fracionar em 2 glúteos — 4 mL/lado), 1x/semana.',
+        vit_d_ataque: '• Vitamina D3 (Colecalciferol) 600.000 UI/mL — Ampola 1 mL\n   Aplicação: Dose única intramuscular profunda em região glútea.',
+        lipedema_5sem: '• Protocolo Lipedema Faseado (5 Semanas — STIN Pharma / INJEMED)\n   Composição: Mesclas semanais alternando NAC, L-Arginina, L-Carnitina, Morosil, Furosemida, Curcumina, Resveratrol e Mesoglicano.\n   Aplicação: Intramuscular profunda / Intradérmica conforme fase semanal.',
+        recovery_ev: '• Protocolo Recovery Muscular EV (Pool de Aminoácidos — Ampola 10 mL)\n   Composição: L-Leucina 50mg, L-Isoleucina 50mg, L-Valina 50mg, L-Ornitina 80mg, Alanil Glutamina 250mg, Taurina, L-Citrulina, NAC, Glicina, Lisina, Prolina.\n   Diluição e Infusão: Diluir 1 ampola (10 mL) em 100 mL de SF 0,9%. Infundir EV lento em 30–40 minutos.'
+      };
+
+      const selected = Array.from(document.querySelectorAll('.ap-cb:checked'));
+      setText('hdr-memed-count', String(selected.length));
+
+      const byVia = { VO: [], SC: [], IM: [], EV: [], TOPICO: [] };
+      selected.forEach(cb => {
+        const via = cb.dataset.via;
+        const id = cb.dataset.id;
+        if (byVia[via] && PRESCRIPTION_MAP[id]) {
+          byVia[via].push(PRESCRIPTION_MAP[id]);
+        }
+      });
+
+      if (selected.length === 0) {
+        return 'Nenhum item selecionado na Aba 5 (Alta Performance & Injetáveis).\nMarque os protocolos ou fármacos desejados na Aba 5 para gerar automaticamente a prescrição separada por via de administração.';
+      }
+
+      const sections = [];
+      if (byVia.VO.length) sections.push('=== USO ORAL ===\n' + byVia.VO.join('\n\n'));
+      if (byVia.SC.length) sections.push('=== USO SUBCUTÂNEO ===\n' + byVia.SC.join('\n\n'));
+      if (byVia.IM.length) sections.push('=== USO INTRAMUSCULAR ===\n' + byVia.IM.join('\n\n'));
+      if (byVia.EV.length) sections.push('=== USO ENDOVENOSO ===\n' + byVia.EV.join('\n\n'));
+      if (byVia.TOPICO.length) sections.push('=== USO TÓPICO ===\n' + byVia.TOPICO.join('\n\n'));
+
+      return sections.join('\n\n----------------------------------------\n\n');
+    }
+
+    // =========================================================================
+    // MOTOR PRINCIPAL DE CÁLCULO E DECISÃO CLÍNICA
+    // =========================================================================
+    window.recalculateAll = function () {
+      try {
+        const nome = getVal('inp-nome').trim() || 'Paciente';
+        const sexo = getVal('inp-sexo', 'F');
+        const idade = parseInt(getVal('inp-idade', '42'), 10) || 40;
+        const peso = parseFloat(getVal('inp-peso', '94.0')) || 0;
+        const alturaCm = parseFloat(getVal('inp-altura', '165')) || 0;
+        const cintura = parseFloat(getVal('inp-cintura', '102')) || 0;
+        const etnia = getVal('inp-etnia', 'geral');
+        const fenotipo = getVal('inp-fenotipo', 'metabolico_ruim');
+        const fase = getVal('inp-fase', 'deficit');
+        const orcamento = getVal('inp-orcamento', 'padrao');
+        const incretinaAtivo = getVal('inp-incretina-ativo', 'sim') === 'sim';
+
+        const preensao = parseFloat(getVal('inp-preensao'));
+        const sentar5 = parseFloat(getVal('inp-sentar5'));
+        const marcha = parseFloat(getVal('inp-marcha'));
+
+        const comorbs = Array.from(document.querySelectorAll('.comorb-cb:checked')).map(c => c.value);
+        const alarms = Array.from(document.querySelectorAll('.alarm-cb:checked')).map(c => c.value);
+
+        // 1. ABA 1: PROGRESSO, COMPULSÃO E RESUMO DA ANAMNESE
+        const doneBlocks = Array.from(document.querySelectorAll('.anam-done-cb:checked')).length;
+        setText('anam-progress-text', `Blocos revisados: ${doneBlocks} / 10`);
+        const progBar = $('anam-progress-bar');
+        if (progBar) progBar.style.width = `${doneBlocks * 10}%`;
+
+        const prontidaoVal = getVal('anam-prontidao', '8');
+        setText('anam-prontidao-val', `${prontidaoVal} / 10`);
+
+        const compulsaoScore = Array.from(document.querySelectorAll('.compulsao-q:checked')).length;
+        const compBadge = $('compulsao-score-badge');
+        const compBox = $('box-compulsao-alert');
+        if (compBadge) {
+          compBadge.textContent = `${compulsaoScore} / 5`;
+          compBadge.className = compulsaoScore >= 2
+            ? 'px-2.5 py-1 rounded-full bg-rose-600 text-white text-xs font-bold'
+            : 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold';
+        }
+        if (compBox) {
+          if (compulsaoScore >= 2) {
+            compBox.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-300 text-rose-900';
+            compBox.innerHTML = '<strong>⚠️ Rastreio Positivo (≥2/5):</strong> Investigar Transtorno Alimentar / Compulsão antes de déficit calórico agressivo. Alarme sincronizado automaticamente na Aba 2.';
+          } else {
+            compBox.className = 'rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-900';
+            compBox.innerHTML = '<strong>Rastreio negativo (&lt;2/5).</strong> Seguir acompanhamento padrão de comportamento alimentar.';
+          }
+        }
+
+        const segAnticoagEl = $('seg-anticoag');
+        const isAnticoag = segAnticoagEl ? segAnticoagEl.checked : false;
+        const alergiasTxt = getVal('seg-alergias').trim() || 'Nega alergias conhecidas';
+        const gatilhosSel = Array.from(document.querySelectorAll('.anam-gatilho:checked')).map(c => c.value);
+        const alimSel = Array.from(document.querySelectorAll('.anam-alim:checked')).map(c => c.value);
+        const funcSel = Array.from(document.querySelectorAll('.anam-func:checked')).map(c => c.value);
+        const sonoSel = Array.from(document.querySelectorAll('.anam-sono-sync:checked')).map(c => c.value);
+        const psicoSel = Array.from(document.querySelectorAll('.anam-psico:checked')).map(c => c.value);
+        const medSel = Array.from(document.querySelectorAll('.anam-med-sync:checked')).map(c => c.value);
+
+        const anamLines = [
+          `ANAMNESE ESTRUTURADA (${doneBlocks}/10 blocos revisados | Prontidão: ${prontidaoVal}/10)`,
+          `- História de peso: Máx: ${getVal('anam-b1-max') || '-'} | 20a/Início: ${getVal('anam-b1-20a') || '-'} | Ciclos: ${getVal('anam-b1-ciclos') || '-'}`,
+          `- Gatilhos: ${gatilhosSel.length ? gatilhosSel.join(', ') : 'Nenhum selecionado'} ${getVal('anam-b2-obs') ? '(' + getVal('anam-b2-obs') + ')' : ''}`,
+          `- Tentativas prévias: ${getVal('anam-b3-obs') || 'Não registrado'}`,
+          `- Padrão alimentar: ${alimSel.length ? alimSel.join(', ') : 'Sem marcadores'} ${getVal('anam-b4-obs') ? '| ' + getVal('anam-b4-obs') : ''}`,
+          `- Atividade & Limitação funcional: ${funcSel.length ? 'LIMITAÇÃO EM: ' + funcSel.join(', ') : 'Sem limitação funcional relatada'} | Passos/Treino: ${getVal('anam-b5-passos') || '-'} | Barreiras: ${getVal('anam-b5-barreiras') || '-'}`,
+          `- Sono & Apneia: ${sonoSel.length ? 'ALERTA: ' + sonoSel.join(', ') : 'Sem sintomas de apneia'} ${getVal('anam-b6-obs') ? '| ' + getVal('anam-b6-obs') : ''}`,
+          `- Estresse/Psiquismo: ${psicoSel.length ? psicoSel.join(', ') : 'Sem marcadores'} ${getVal('anam-b7-obs') ? '| ' + getVal('anam-b7-obs') : ''}`,
+          `- Medicamentos obesogênicos: ${medSel.length ? medSel.join(', ') : 'Nenhum marcado'} ${getVal('anam-b8-obs') ? '| ' + getVal('anam-b8-obs') : ''}`,
+          `- Família/Contexto: ${getVal('anam-b9-obs') || 'Não registrado'}`,
+          `- Expectativas/Motivação: ${getVal('anam-b10-obs') || 'Não registrado'}`,
+          `- Rastreio Compulsão Alimentar: ${compulsaoScore}/5 (${compulsaoScore >= 2 ? 'POSITIVO - investigar TA' : 'Negativo'})`,
+          `- Segurança: Alergias: ${alergiasTxt} | Anticoagulante: ${isAnticoag ? 'SIM (cuidado IM/Pellets/Ômega-3)' : 'Não'} | CI Incretina: ${alarms.includes('ci_incretina') ? 'SIM' : 'Não'} | Gestação/Fertilidade: ${alarms.includes('gestacao') ? 'SIM' : 'Não'}`
+        ];
+        if (alarms.includes('sem_acomp')) {
+          anamLines.push(`- Uso sem acompanhamento (Cap. 18.1): Fármaco/Dose: ${getVal('seg-sa-qual') || '-'} | Tempo: ${getVal('seg-sa-tempo') || '-'} | Origem: ${getVal('seg-sa-origem') || '-'} | Efeitos: ${getVal('seg-sa-efeitos') || '-'}`);
+        }
+        lastAnamneseText = anamLines.join('\n');
+
+        // 2. ANTROPOMETRIA, FORÇA E EDMONTON (ABA 2)
+        const isIdoso = idade >= 65;
+        const alturaM = alturaCm > 0 ? alturaCm / 100 : 1.65;
+        const imc = peso > 0 && alturaM > 0 ? peso / (alturaM * alturaM) : 0;
+        const rce = cintura > 0 && alturaCm > 0 ? cintura / alturaCm : 0;
+
+        const pesoIdeal = 25 * alturaM * alturaM;
+        const pesoAjustado = peso > pesoIdeal ? pesoIdeal + 0.4 * (peso - pesoIdeal) : peso;
+
+        let imcClass = 'Eutrófico';
+        let imcBadgeColor = 'bg-emerald-600 text-white';
+        if (etnia === 'asiatica') {
+          if (imc < 18.5) { imcClass = 'Baixo peso'; imcBadgeColor = 'bg-slate-600 text-white'; }
+          else if (imc < 23) { imcClass = 'Eutrófico (Asiático)'; imcBadgeColor = 'bg-emerald-600 text-white'; }
+          else if (imc < 27.5) { imcClass = 'Sobrepeso (Asiático)'; imcBadgeColor = 'bg-amber-500 text-white'; }
+          else if (imc < 32.5) { imcClass = 'Obesidade I (Asiático)'; imcBadgeColor = 'bg-orange-600 text-white'; }
+          else { imcClass = 'Obesidade II/III'; imcBadgeColor = 'bg-red-600 text-white'; }
+        } else {
+          if (imc < 18.5) { imcClass = 'Baixo peso'; imcBadgeColor = 'bg-slate-600 text-white'; }
+          else if (imc < 25) { imcClass = 'Eutrófico'; imcBadgeColor = 'bg-emerald-600 text-white'; }
+          else if (imc < 30) { imcClass = 'Sobrepeso'; imcBadgeColor = 'bg-amber-500 text-white'; }
+          else if (imc < 35) { imcClass = 'Obesidade Grau I'; imcBadgeColor = 'bg-orange-600 text-white'; }
+          else if (imc < 40) { imcClass = 'Obesidade Grau II'; imcBadgeColor = 'bg-red-600 text-white'; }
+          else { imcClass = 'Obesidade Grau III'; imcBadgeColor = 'bg-rose-700 text-white'; }
+        }
+
+        let riscoCintura = 'Normal';
+        if (sexo === 'F') {
+          if (cintura >= 88) riscoCintura = 'Muito elevado (≥88 cm)';
+          else if (cintura >= 80) riscoCintura = 'Elevado (≥80 cm)';
+        } else {
+          if (cintura >= 102) riscoCintura = 'Muito elevado (≥102 cm)';
+          else if (cintura >= 90) riscoCintura = 'Elevado (≥90 cm)';
+        }
+
+        let lowStrength = false;
+        let lowPerf = false;
+        const sarcoNotes = [];
+        if (!isNaN(preensao)) {
+          const cut = sexo === 'M' ? 27 : 16;
+          if (preensao < cut) {
+            lowStrength = true;
+            sarcoNotes.push(`Preensão palmar reduzida (${preensao} kg < ${cut} kg)`);
+          }
+        }
+        if (!isNaN(sentar5) && sentar5 > 12) {
+          lowStrength = true;
+          sarcoNotes.push(`Sentar-levantar 5x lento (${sentar5}s > 12s)`);
+        }
+        if (!isNaN(marcha) && marcha < 0.8) {
+          lowPerf = true;
+          sarcoNotes.push(`Velocidade de marcha baixa (${marcha} m/s < 0,8 m/s)`);
+        }
+        const hasSarcopeniaRisk = lowStrength || lowPerf || fenotipo === 'sarcopenica';
+
+        const gonadalLock = imc >= 35 && !alarms.includes('hipogonadismo');
+
+        let edmontonStage = 0;
+        let edmontonTitle = 'Estágio 0 — Pré-obesidade / Sem fatores de risco';
+        let edmontonConduta = 'Prevenção, monitoramento de cintura, atividade física regular e seguimento anual.';
+        let edmontonColor = 'bg-emerald-50 border-emerald-200 text-emerald-900';
+
+        const hasStage4 = comorbs.includes('estagio4');
+        const hasStage3 = comorbs.some(c => ['dcv', 'icfep', 'drc', 'artropatia_grave'].includes(c));
+        const hasStage2 = comorbs.some(c => ['has', 'dm2', 'predm', 'dislip', 'esteatose', 'aos', 'sop', 'artrose_leve', 'lipedema', 'insonia_ansiedade_dor'].includes(c));
+
+        if (hasStage4) {
+          edmontonStage = 4;
+          edmontonTitle = 'Estágio 4 — Comorbidade Grave Incapacitante';
+          edmontonConduta = 'Cuidado intensivo multidisciplinar; alta prioridade para farmacoterapia de alta eficácia e avaliação para cirurgia bariátrica.';
+          edmontonColor = 'bg-red-50 border-red-300 text-red-900';
+        } else if (hasStage3) {
+          edmontonStage = 3;
+          edmontonTitle = 'Estágio 3 — Dano em Órgão-Alvo / Limitação Funcional';
+          edmontonConduta = 'Tratamento intensivo + co-manejo com especialistas; priorizar fármacos com benefício comprovado no órgão-alvo (ex: semaglutida/tirzepatida) e considerar cirurgia se IMC elegível.';
+          edmontonColor = 'bg-orange-50 border-orange-300 text-orange-900';
+        } else if (hasStage2) {
+          edmontonStage = 2;
+          edmontonTitle = 'Estágio 2 — Comorbidade Moderada Estabelecida';
+          edmontonConduta = 'Tratamento intensivo com farmacoterapia precoce, metas específicas para comorbidades (perda 5–15%) e retornos curtos (4 em 4 semanas).';
+          edmontonColor = 'bg-amber-50 border-amber-300 text-amber-900';
+        } else if (imc >= 30 || (etnia === 'asiatica' && imc >= 27.5) || rce > 0.5) {
+          edmontonStage = 1;
+          edmontonTitle = 'Estágio 1 — Obesidade sem Comorbidade Estabelecida';
+          edmontonConduta = 'Tratamento padrão: abordagem comportamental, dieta estruturada, treino resistido obrigatório; considerar fármaco se falha clínica ou IMC elevado pactuado.';
+          edmontonColor = 'bg-brand-50 border-brand-200 text-brand-900';
+        }
+
+        const hasDRC = comorbs.includes('drc');
+        let protMinKg = 1.2, protMaxKg = 1.6, protBase = pesoAjustado, protLabel = 'peso ajustado';
+        if (hasDRC) {
+          protMinKg = 0.8; protMaxKg = 1.0; protBase = peso; protLabel = 'peso real (DRC — alinhar com nefrologia)';
+        } else if (incretinaAtivo || hasSarcopeniaRisk || (fase === 'deficit' && isIdoso)) {
+          protMinKg = 1.6; protMaxKg = 2.2;
+        }
+        const protMinG = Math.round(protBase * protMinKg);
+        const protMaxG = Math.round(protBase * protMaxKg);
+        const protPorRef = Math.round(protBase * 0.35);
+        const aguaMl = Math.round(peso * 30);
+
+        // ATUALIZAR HEADER STICKY
+        setText('hdr-imc', imc ? imc.toFixed(1) + ' kg/m²' : '--');
+        const hdrImcClass = $('hdr-imc-class');
+        if (hdrImcClass) {
+          hdrImcClass.textContent = imcClass;
+          hdrImcClass.className = `px-2 py-0.5 rounded-full text-[11px] font-semibold ${imcBadgeColor}`;
+        }
+
+        const hdrRce = $('hdr-rce');
+        if (hdrRce) {
+          hdrRce.textContent = rce ? rce.toFixed(2) + (rce > 0.5 ? ' (Alto)' : ' (OK)') : '--';
+          hdrRce.className = rce > 0.5 ? 'font-bold text-amber-400' : 'font-bold text-emerald-400';
+        }
+
+        setText('hdr-edmonton', `Estágio ${edmontonStage}`);
+        setText('hdr-proteina', `${protMinG}–${protMaxG} g/dia`);
+
+        const hdrAlerts = [];
+        if (gonadalLock) hdrAlerts.push('<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">Trava Eixo Gonadal</span>');
+        if (isAnticoag) hdrAlerts.push('<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-900 text-[11px] font-bold">Anticoagulante (IM/Pellet)</span>');
+        if (hasSarcopeniaRisk) hdrAlerts.push('<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-900 text-[11px] font-bold">Alerta Sarcopenia</span>');
+        if (alarms.includes('gestacao')) hdrAlerts.push('<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold">Gestação: Sem Fármaco</span>');
+        if (alarms.includes('compulsao')) hdrAlerts.push('<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-900 text-[11px] font-bold">Rastreio T. Alimentar</span>');
+        setHTML('hdr-alerts', hdrAlerts.join(''));
+
+        // MANTRA CLÍNICO & TRAVAS (ABA 2 E ABA 5)
+        const mantraItems = [];
+        if (incretinaAtivo) {
+          mantraItems.push(`
+            <div class="p-2.5 rounded-xl bg-slate-800 border border-brand-500/40">
+              <strong class="text-brand-400 block">⚡ Quarter FFM Rule Ativa (GLP-1 / GIP)</strong>
+              <p class="text-slate-300 mt-0.5">~25% do peso perdido em incretínicos é massa livre de gordura. Associar proteína alta (${protMinG}–${protMaxG} g/dia), treino resistido e suporte anticatabólico via mTOR (Hyper Mass IM / Recovery EV / Creatina).</p>
+            </div>
+          `);
+        } else {
+          mantraItems.push(`
+            <div class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+              <strong class="text-slate-200 block">🛡️ Quarter FFM Rule (Monitoramento)</strong>
+              <p class="text-slate-400 mt-0.5">Manter foco em composição corporal e força para evitar perda > 25% de massa magra durante o déficit.</p>
+            </div>
+          `);
+        }
+
+        mantraItems.push(`
+          <div class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+            <strong class="text-amber-400 block">🧬 Terreno Biológico Primeiro</strong>
+            <p class="text-slate-300 mt-0.5">Desinflamar HOMA-IR, GGT/TGO/TGP, corrigir Vitamina D (30–50 ng/mL) e B12 antes de buscar hipertrofia agressiva.</p>
+          </div>
+        `);
+
+        if (gonadalLock) {
+          mantraItems.push(`
+            <div class="p-2.5 rounded-xl bg-rose-950/90 border border-rose-500 text-rose-100">
+              <strong class="text-rose-300 block">🛑 Trava de Segurança do Eixo Gonadal (IMC ≥ 35)</strong>
+              <p class="mt-0.5">Sem hipogonadismo confirmado: <strong>desaconselhado iniciar Testosterona/Nandrolona</strong> pelo alto risco de aromatização periférica e eritrocitose. Reduzir adiposidade visceral primeiro.</p>
+            </div>
+          `);
+        } else {
+          mantraItems.push(`
+            <div class="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-700/60 text-emerald-100">
+              <strong class="text-emerald-300 block">✅ Eixo Gonadal Liberado para Avaliação</strong>
+              <p class="mt-0.5">IMC &lt; 35 ou hipogonadismo clínico/laboratorial sinalizado. Sempre confirmar com Testosterona total matinal (7h–10h), SHBG e Albumina.</p>
+            </div>
+          `);
+        }
+        setHTML('box-mantra', mantraItems.join(''));
+
+        const apAlert = $('ap-gonadal-alert');
+        const cardTesto = $('card-pellet-testo');
+        const warnTesto = $('warn-pellet-testo');
+        if (apAlert) apAlert.classList.toggle('hidden', !gonadalLock);
+        if (cardTesto) {
+          cardTesto.classList.toggle('border-rose-300', gonadalLock);
+          cardTesto.classList.toggle('bg-rose-50/50', gonadalLock);
+        }
+        if (warnTesto) warnTesto.classList.toggle('hidden', !gonadalLock);
+
+        const toggleBadge = (id, cond) => {
+          const el = $(id);
+          if (el) el.classList.toggle('hidden', !cond);
+        };
+        toggleBadge('badge-hepa_detox', comorbs.includes('esteatose') || comorbs.includes('dislip') || fenotipo === 'metabolico_ruim');
+        toggleBadge('badge-compulsi_free', alarms.includes('compulsao') || fenotipo === 'apetite_alto' || fenotipo === 'emocional');
+        toggleBadge('badge-hyper_mass', incretinaAtivo || hasSarcopeniaRisk);
+        toggleBadge('badge-recovery_ev', incretinaAtivo || hasSarcopeniaRisk);
+        toggleBadge('badge-lipedema_5sem', comorbs.includes('lipedema'));
+        toggleBadge('badge-pellet_gestrinona', comorbs.includes('lipedema') && sexo === 'F');
+        toggleBadge('badge-cbd', comorbs.includes('insonia_ansiedade_dor') || fenotipo === 'emocional');
+
+        // BOXES DA ABA 2
+        setHTML('box-antropometria', `
+          <div><span class="text-slate-500 block">IMC</span><strong class="text-slate-900 text-sm">${imc.toFixed(1)} kg/m²</strong> <span class="text-[11px] text-slate-600">(${imcClass})</span></div>
+          <div><span class="text-slate-500 block">Relação Cintura-Estatura</span><strong class="${rce > 0.5 ? 'text-amber-700' : 'text-emerald-700'} text-sm">${rce.toFixed(2)}</strong> <span class="text-[11px] text-slate-600">${rce > 0.5 ? '(>0,50 risco visceral)' : '(≤0,50 meta)'}</span></div>
+          <div><span class="text-slate-500 block">Risco pela Cintura</span><strong class="text-slate-900">${riscoCintura}</strong></div>
+          <div><span class="text-slate-500 block">Peso Ajustado (Proteína)</span><strong class="text-brand-700">${pesoAjustado.toFixed(1)} kg</strong> <span class="text-[11px] text-slate-500">(Ideal: ${pesoIdeal.toFixed(1)} kg)</span></div>
+          ${isIdoso ? '<div class="col-span-2 bg-amber-100/70 text-amber-900 p-2 rounded-lg font-medium">Idoso (≥65 anos): sobrepeso leve pode ser protetor; dinamometria obrigatória e evitar déficit agressivo (≤0,5 kg/sem).</div>' : ''}
+        `);
+
+        const boxSarco = $('box-sarcopenia');
+        if (boxSarco) {
+          if (hasSarcopeniaRisk) {
+            boxSarco.className = 'rounded-xl p-3.5 text-xs border bg-rose-50 border-rose-300 text-rose-900 space-y-1';
+            boxSarco.innerHTML = `
+              <p class="font-bold">⚠️ Alerta de Dinapenia / Obesidade Sarcopênica (EWGSOP2)</p>
+              ${sarcoNotes.length ? `<p>${sarcoNotes.join(' • ')}</p>` : '<p>Fenótipo sarcopênico selecionado.</p>'}
+              <p><strong>Conduta obrigatória:</strong> Déficit mínimo ou nulo (≤0,5 kg/sem), proteína alta (${protMinG}–${protMaxG} g/dia), treino resistido progressivo 2–3x/sem, creatina 3–5 g/dia (se TFG normal), corrigir Vit D (30–50 ng/mL) e considerar DEXA.</p>
+            `;
+          } else {
+            boxSarco.className = 'rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-900';
+            boxSarco.innerHTML = `<strong>Força e desempenho sem sinais de alarme até o momento.</strong> Reavaliar dinamometria e sentar-levantar a cada 4–8 semanas durante o emagrecimento.`;
+          }
+        }
+
+        const boxEdmonton = $('box-edmonton');
+        if (boxEdmonton) {
+          boxEdmonton.className = `rounded-xl p-4 border text-xs sm:text-sm space-y-1 ${edmontonColor}`;
+          boxEdmonton.innerHTML = `
+            <div class="font-bold">${edmontonTitle}</div>
+            <p class="leading-relaxed">${edmontonConduta}</p>
+          `;
+        }
+
+        // 3. ABA 3: EXAMES EM CAMADAS
+        const camada1 = [
+          { name: 'Hemograma completo', why: 'Anemia, inflamação, hematócrito basal' },
+          { name: 'Glicemia de jejum + Hemoglobina glicada (HbA1c)', why: 'Rastreio/controle DM2 e pré-diabetes (3–6m)' },
+          { name: 'Insulina de jejum (cálculo HOMA-IR)', why: 'Resistência à insulina — jejum real, sem treino prévio' },
+          { name: 'Perfil lipídico completo (CT, HDL, LDL, TG, não-HDL)', why: 'Risco cardiometabólico (6m)' },
+          { name: 'TGO, TGP e GGT', why: 'Esteatose, lesão hepática, álcool (6m)' },
+          { name: 'Creatinina sérica + TFG estimada', why: 'Função renal e segurança farmacológica (6m)' },
+          { name: 'Ácido úrico', why: 'Hiperuricemia, gota, risco metabólico (anual)' },
+          { name: 'TSH e T4 livre', why: 'Excluir hipotireoidismo (anual)' },
+          { name: '25-OH Vitamina D', why: 'Função muscular e óssea (alvo 30–50 ng/mL)' },
+          { name: 'Ferritina + Proteína C Reativa (PCR)', why: 'Ler em conjunto (ferritina sobe na inflamação)' },
+          { name: 'Relação Albumina/Creatinina urinária (amostra isolada)', why: 'Dano renal precoce (especialmente HAS/DM2)' }
+        ];
+
+        const camada2 = [];
+        if (sexo === 'M' && (imc >= 35 || alarms.includes('hipogonadismo'))) {
+          camada2.push({ name: 'Testosterona total matinal (7h–10h), SHBG e Albumina', why: 'Homem com obesidade grave/fadiga/disfunção sexual (lembrar hipogonadismo funcional reversível)' });
+        }
+        if (comorbs.includes('esteatose')) {
+          camada2.push({ name: 'Elastografia hepática + Índice FIB-4', why: 'Estratificação de fibrose em esteatose/MASLD (mesmo com TGO/TGP normais)' });
+        }
+        if (comorbs.includes('aos') || alarms.includes('ronco')) {
+          camada2.push({ name: 'Polissonografia + Questionários de Berlim e Epworth', why: 'Ronco, pausas respiratórias ou sonolência diurna' });
+        }
+        if (comorbs.includes('dm2') || comorbs.includes('predm') || isIdoso || alarms.includes('sem_acomp')) {
+          camada2.push({ name: 'Vitamina B12 e Folato', why: 'Uso de metformina, idoso, dieta restrita ou uso prévio sem acompanhamento' });
+        }
+        if (imc >= 35) {
+          camada2.push({ name: 'PTH, Cálcio total e Cálcio ionizado', why: 'Obesidade grau II/III (rastreio de hiperparatireoidismo secundário)' });
+        }
+        if (hasSarcopeniaRisk || isIdoso) {
+          camada2.push({ name: 'DEXA (Composição corporal + Densitometria)', why: 'Confirmar índice de massa apendicular esquelética (EWGSOP2)' });
+        }
+        if (alarms.includes('sem_acomp')) {
+          camada2.push({ name: 'Eletrólitos (Na, K, Mg) + Lipase (se dor abdominal)', why: 'Segurança imediata em paciente que iniciou fármaco sem acompanhamento' });
+        }
+        if (camada2.length === 0) {
+          camada2.push({ name: 'Nenhum exame complementar obrigatório disparado', why: 'Perfil atual coberto pela Camada 1. Considere B12/Magnésio se dieta muito restritiva.' });
+        }
+
+        const camada3 = [];
+        if (alarms.includes('cushing')) {
+          camada3.push({ name: 'Cortisol salivar noturno (2 amostras) OU Supressão com Dexametasona 1 mg', why: 'Suspeita de Síndrome de Cushing. Confirmar com 2º teste e encaminhar Endocrinologia.' });
+        }
+        if (alarms.includes('prolactina')) {
+          camada3.push({ name: 'Prolactina sérica, Estradiol, LH e FSH', why: 'Amenorreia / galactorreia (avaliar hiperprolactinemia; RM de sela se elevada).' });
+        }
+        if (comorbs.includes('sop')) {
+          camada3.push({ name: 'Androgênios (Testosterona total, SDHEA, 17-OHP) + USG pélvica (se adulta)', why: 'Critérios de Rotterdam para SOP (excluir causas secundárias).' });
+        }
+        if (alarms.includes('hipoglicemia')) {
+          camada3.push({ name: 'Glicemia + Insulina + Peptídeo C durante episódio sintomático', why: 'Investigação de insulinoma / hipoglicemia factícia — encaminhar Endocrinologia.' });
+        }
+        if (camada3.length === 0) {
+          camada3.push({ name: 'Sem sinais de alarme para hipóteses específicas', why: 'Evite painéis hormonais amplos sem indicação clínica para prevenir achados incidentais.' });
+        }
+
+        const renderExamList = (items, dotColor) => items.map(it => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="font-semibold text-slate-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+              ${it.name}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5 pl-3.5">${it.why}</p>
+          </div>
+        `).join('');
+
+        setHTML('exames-camada1', renderExamList(camada1, 'bg-brand-500'));
+        setHTML('exames-camada2', renderExamList(camada2, 'bg-blue-500'));
+        setHTML('exames-camada3', renderExamList(camada3, 'bg-red-500'));
+
+        const pedidoExames = [
+          'SOLICITAÇÃO DE EXAMES BASELINE — SAÚDE METABÓLICA / OBESIDADE',
+          '',
+          ...camada1.map(e => `- ${e.name}`),
+          ...(camada2[0].name.startsWith('Nenhum') ? [] : ['', 'Complementares conforme perfil:', ...camada2.map(e => `- ${e.name}`)]),
+          ...(camada3[0].name.startsWith('Sem sinais') ? [] : ['', 'Investigação direcionada:', ...camada3.map(e => `- ${e.name}`)])
+        ];
+        lastExamListText = pedidoExames.join('\n');
+
+        // 4. ABA 4: DECISÃO TERAPÊUTICA
+        let farmacoHtml = '';
+        let farmacoResumoTexto = '';
+
+        const elegivelFarmaco = (imc >= 30 || (imc >= 27 && comorbs.length > 0)) && !alarms.includes('gestacao');
+        const elegivelBariatrica = imc >= 40 || (imc >= 35 && comorbs.length > 0);
+
+        if (alarms.includes('gestacao')) {
+          farmacoHtml = `
+            <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900">
+              <p class="font-bold">Contraindicação Absoluta a Fármacos para Emagrecimento</p>
+              <p class="text-xs mt-1">Gestação, lactação ou planejamento gestacional: suspender agonistas de GLP-1/GIP e demais antiobesidade. Acompanhar ganho de peso adequado junto à equipe obstétrica.</p>
+            </div>`;
+          farmacoResumoTexto = 'Contraindicada farmacoterapia para emagrecimento (gestação/lactação). Seguimento obstétrico e nutricional.';
+        } else if (alarms.includes('compulsao')) {
+          farmacoHtml = `
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+              <p class="font-bold">Prioridade: Estabilizar Transtorno Alimentar / Compulsão</p>
+              <p class="text-xs mt-1">Encaminhar para Psicologia (TCC) e Psiquiatria antes de impor déficit calórico agressivo. Evitar jejum intermitente. Iniciar/ajustar fármaco antiobesidade somente após estabilização clínica.</p>
+            </div>`;
+          farmacoResumoTexto = 'Suspeita de transtorno alimentar: priorizar avaliação psicológica/psiquiátrica e estabilização antes de déficit agressivo.';
+        } else if (!elegivelFarmaco) {
+          farmacoHtml = `
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
+              <p class="font-bold">Sem indicação formal de farmacoterapia neste momento</p>
+              <p class="text-xs mt-1">IMC atual (${imc.toFixed(1)} kg/m²) sem critério de bula (IMC ≥ 30 ou ≥ 27 com comorbidade). Foco em estilo de vida, preservação de força e prevenção de ganho.</p>
+            </div>`;
+          farmacoResumoTexto = 'Sem indicação formal de farmacoterapia no momento. Foco em plano alimentar, treino resistido e seguimento.';
+        } else if (alarms.includes('ci_incretina')) {
+          farmacoHtml = `
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
+              <p class="font-bold">Contraindicação a Agonistas de GLP-1/GIP (CMT, NEM2 ou Pancreatite)</p>
+              <ul class="text-xs list-disc pl-4 space-y-1">
+                <li><strong>Bupropiona + Naltrexona</strong> (titulação até 32/360 mg/dia) — se HAS controlada, sem epilepsia/bulimia/opioides.</li>
+                <li><strong>Orlistate</strong> (120 mg 3x/dia nas refeições) — seguro em HAS/DCV; orientar dieta pobre em gordura e vitaminas lipossolúveis.</li>
+                <li><strong>Metformina</strong> (1.500–2.000 mg/dia) — se pré-diabetes, DM2 ou SOP.</li>
+              </ul>
+            </div>`;
+          farmacoResumoTexto = 'Contraindicação a incretínicos. Considerar Bupropiona+Naltrexona, Orlistate ou Metformina conforme comorbidades.';
+        } else {
+          let primeiraEscolha = 'Semaglutida 2,4 mg/sem SC ou Tirzepatida 10–15 mg/sem SC';
+          let justificativa = 'Primeira linha de alta eficácia (nível A) para obesidade conforme disponibilidade, custo e tolerância.';
+          const cuidados = [];
+
+          if (orcamento === 'restrito') {
+            primeiraEscolha = 'Liraglutida 3,0 mg/dia SC ou Bupropiona+Naltrexona / Orlistate';
+            justificativa = 'Adaptação para orçamento restrito mantendo coordenação de cuidado intensiva, proteína alta e metas de passos.';
+          } else if (orcamento === 'nao_injetavel') {
+            primeiraEscolha = 'Semaglutida oral em dose alta (quando disponível) ou Bupropiona+Naltrexona / Orlistate';
+            justificativa = 'Opção oral para paciente intolerante a injeções (lembrar jejum e pouca água na semaglutida oral).';
+          } else {
+            if (comorbs.includes('dcv')) {
+              primeiraEscolha = 'Semaglutida 2,4 mg/sem SC (1ª escolha)';
+              justificativa = 'Evidência direta de redução de eventos cardiovasculares maiores (estudo SELECT, nível A).';
+            } else if (comorbs.includes('icfep')) {
+              primeiraEscolha = 'Tirzepatida SC semanal (1ª escolha)';
+              justificativa = 'Benefício clínico demonstrado em IC com fração de ejeção preservada e obesidade (estudo SUMMIT).';
+            } else if (comorbs.includes('aos')) {
+              primeiraEscolha = 'Tirzepatida SC semanal (1ª escolha)';
+              justificativa = 'Redução direta na gravidade da apneia obstrutiva do sono (estudo SURMOUNT-OSA). Associar CPAP se indicado.';
+            } else if (comorbs.includes('drc') && comorbs.includes('dm2')) {
+              primeiraEscolha = 'Semaglutida SC semanal (1ª escolha)';
+              justificativa = 'Benefício renal comprovado em doença renal crônica com diabetes tipo 2 (estudo FLOW).';
+            } else if (comorbs.includes('dm2')) {
+              primeiraEscolha = 'Tirzepatida ou Semaglutida SC semanal';
+              justificativa = 'Queda profunda de HbA1c e peso (SURPASS / STEP).';
+            }
+          }
+
+          if (comorbs.includes('dm2')) {
+            cuidados.push('Em uso de insulina ou sulfonilureia: reduzir insulina em 10–20% ao iniciar e avaliar suspensão de sulfonilureia (risco de hipoglicemia); checar retinopatia.');
+          }
+          if (comorbs.includes('sop')) {
+            cuidados.push('SOP: perda de 5–10% melhora ovulação/RI; considerar associação com Metformina e/ou Inositol (2–4 g/dia) e orientar contracepção adequada.');
+          }
+          if (alarms.includes('meds_obesogenicos')) {
+            cuidados.push('Revisar medicações obesogênicas em conjunto com o especialista assistente.');
+          }
+
+          farmacoHtml = `
+            <div class="p-3.5 rounded-xl bg-brand-50 border border-brand-200 space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-brand-700">Sugestão de 1ª Escolha</div>
+              <div class="text-sm font-bold text-slate-900">${primeiraEscolha}</div>
+              <p class="text-xs text-slate-700">${justificativa}</p>
+            </div>
+            <div class="text-xs text-slate-700 space-y-1">
+              <p><strong>Critérios objetivos de resposta:</strong> ≥ 4% em 12 sem | ≥ 8% em 24 sem | ≥ 10% em 52 sem. Se &lt; 5% em 24 sem na dose máxima → revisar adesão e considerar troca de classe.</p>
+              ${cuidados.map(c => `<p class="text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">⚠️ ${c}</p>`).join('')}
+            </div>
+          `;
+          farmacoResumoTexto = `Sugestão farmacológica: ${primeiraEscolha}. ${justificativa}`;
+        }
+
+        if (elegivelBariatrica && !alarms.includes('gestacao')) {
+          farmacoHtml += `
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
+              <strong>Critério para Cirurgia Bariátrica (Cap. 16):</strong> IMC ≥ 40 ou ≥ 35 com comorbidade. Discutir encaminhamento multidisciplinar se falha clínica ou comorbidade grave não controlada.
+            </div>
+          `;
+        }
+        setHTML('box-farmaco', farmacoHtml);
+
+        let dietaSugerida = 'Hipocalórica balanceada adaptada à cultura brasileira (arroz, feijão medidos, proteína magra, vegetais, frutas; pobre em ultraprocessados)';
+        if (comorbs.includes('has')) dietaSugerida = 'Padrão DASH (redução de sódio, frutas, vegetais, laticínios magros) com déficit moderado';
+        else if (comorbs.includes('dcv') || comorbs.includes('dislip')) dietaSugerida = 'Padrão Mediterrâneo adaptado (azeite, peixes, leguminosas, vegetais, grãos integrais)';
+        else if (comorbs.includes('dm2') || comorbs.includes('predm')) dietaSugerida = 'Hipocalórica balanceada ou Baixa em carboidratos (conforme preferência e adesão)';
+
+        let deficitTxt = 'Déficit moderado (300–500 kcal/dia) visando perda segura de 0,5 a 1% do peso/semana.';
+        if (hasSarcopeniaRisk || isIdoso) deficitTxt = 'Déficit mínimo ou manutenção do peso (perda ≤ 0,5 kg/semana) para proteger massa muscular e função.';
+        else if (fase === 'manutencao') deficitTxt = 'Normocalórica de manutenção com foco em densidade proteica e controle de peso semanal.';
+
+        setHTML('box-nutricao', `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-brand-50 border border-brand-200">
+              <span class="text-[11px] text-brand-700 font-semibold block">Meta Proteica Diária</span>
+              <strong class="text-base text-slate-900">${protMinG}–${protMaxG} g/dia</strong>
+              <span class="text-[11px] text-slate-600 block">${protMinKg}–${protMaxKg} g/kg (${protLabel})</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] text-slate-500 font-semibold block">Por Refeição (3–4x/dia)</span>
+              <strong class="text-base text-slate-900">~${protPorRef} g</strong>
+              <span class="text-[11px] text-slate-600 block">Impulso anabólico (~2,5–3 g leucina)</span>
+            </div>
+          </div>
+          <div class="text-xs text-slate-700 space-y-1.5">
+            <p><strong>Padrão sugerido:</strong> ${dietaSugerida}.</p>
+            <p><strong>Ritmo calórico:</strong> ${deficitTxt}</p>
+            <p><strong>Hidratação & Fibras:</strong> ~${(aguaMl / 1000).toFixed(1)} L de água/dia (30 mL/kg) e 25–35 g de fibras/dia.</p>
+            ${incretinaAtivo ? '<p class="bg-blue-50 text-blue-900 p-2 rounded-lg border border-blue-200"><strong>Saciedade intensa (incretínico):</strong> comer a proteína primeiro no prato; 3–4 refeições menores; usar whey/proteína em pó (20–40 g) se não fechar meta sem volume.</p>' : ''}
+          </div>
+        `);
+
+        let exAerobico = '', exResistido = '', exMeta = '';
+        if (fase === 'preparacao') {
+          exAerobico = '3x/semana, 20–30 min em intensidade moderada + progressão de passos (+1.000/sem).';
+          exResistido = '2x/semana, 1 série de 12 repetições, carga leve/máquinas guiadas para aprender técnica com zero dor.';
+          exMeta = 'Adesão, domínio do padrão motor e construção de rotina.';
+        } else if (fase === 'deficit') {
+          exAerobico = '4–5x/semana, 30–45 min moderado (meta 150–300 min/sem) + 7.000–9.000 passos/dia (NEAT).';
+          exResistido = '2–3x/semana (NÃO NEGOCIÁVEL), 8–10 exercícios grandes grupos, 2–3 séries de 8–12 rep a 60–80% 1RM com progressão.';
+          exMeta = 'Preservar massa magra e força durante o déficit calórico.';
+        } else {
+          exAerobico = '≥ 200 min/semana + passos diários elevados (60–75 min/dia de atividade geral em manutenção longa).';
+          exResistido = 'Mínimo 2x/semana mantendo cargas e força estáveis.';
+          exMeta = 'Sustentar peso perdido, força e saúde metabólica.';
+        }
+
+        const adaptacoesEx = [];
+        if (comorbs.includes('artrose_leve') || comorbs.includes('artropatia_grave')) adaptacoesEx.push('Artropatia: bicicleta, hidroginástica, treino de membros superiores/core; encaminhar fisioterapia.');
+        if (comorbs.includes('has')) adaptacoesEx.push('Hipertensão: evitar manobra de Valsalva; monitorar PA se necessário.');
+        if (comorbs.includes('dcv') || comorbs.includes('icfep')) adaptacoesEx.push('Cardiopatia: avaliação pré-participação com cardiologia antes de intensidades vigorosas.');
+        if (hasSarcopeniaRisk || isIdoso) adaptacoesEx.push('Sarcopenia/Idoso: incluir treino de potência (fase concêntrica rápida) e equilíbrio.');
+
+        setHTML('box-exercicio', `
+          <div class="space-y-2 text-xs text-slate-700">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <strong class="text-slate-900 block mb-0.5">Treino Resistido (Obrigatório)</strong>
+              ${exResistido}
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <strong class="text-slate-900 block mb-0.5">Aeróbico & NEAT</strong>
+              ${exAerobico}
+            </div>
+            <p><strong>Meta da fase:</strong> ${exMeta}</p>
+            ${adaptacoesEx.map(a => `<p class="bg-amber-50 text-amber-900 p-2 rounded-lg border border-amber-200">⚠️ ${a}</p>`).join('')}
+          </div>
+        `);
+
+        const sups = [
+          { name: 'Creatina monohidratada (3–5 g/dia)', show: !hasDRC, note: 'Nível A — preserva desempenho e massa magra no treino resistido (segura se função renal normal).' },
+          { name: 'Proteína em pó (Whey / Albumina / Caseína 20–40 g)', show: true, note: 'Nível A/B — ferramenta prática quando a alimentação não fecha o alvo proteico.' },
+          { name: 'Psyllium / Fibra solúvel (5–10 g antes das refeições)', show: true, note: 'Nível B — saciedade e prevenção de constipação (especialmente em incretínicos).' },
+          { name: 'Vitamina D (corrigir se deficiente → alvo 30–50 ng/mL)', show: true, note: 'Nível B em deficientes — função muscular e óssea.' },
+          { name: 'Ômega-3 EPA/DHA (1–2 g/dia)', show: isIdoso || comorbs.includes('dislip'), note: 'Nível B — inflamação/recuperação (atenção se anticoagulante).' },
+          { name: 'Inositol (2–4 g/dia)', show: comorbs.includes('sop'), note: 'Nível B para SOP — sensibilidade à insulina e ciclos.' }
+        ].filter(s => s.show);
+
+        setHTML('box-suplementos', `
+          <div class="space-y-2 text-xs">
+            ${sups.map(s => `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <strong class="text-slate-900">${s.name}</strong>
+                <p class="text-[11px] text-slate-600">${s.note}</p>
+              </div>
+            `).join('')}
+            <div class="p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-900">
+              <strong>Pacto Comportamental (Cap. 12):</strong> Definir 2–3 metas SMART para 2 semanas, higiene do sono (sem cafeína após 16h, sem telas 60 min antes) e manejo sem culpa de deslizes.
+            </div>
+            <p class="text-[11px] text-rose-700"><strong>Não prescrever:</strong> CLA, garcinia, chás "detox", termogênicos proibidos, hCG, T4 sem hipotireoidismo ou diuréticos/laxantes.</p>
+          </div>
+        `);
+
+        // 5. ABA 7: EXPORTAÇÃO MEMED (4 BLOCOS) + PRONTUÁRIO & ORIENTAÇÕES
+        setVal('memed-bloco-a', buildMemedBlockA());
+        setVal('memed-bloco-b', lastExamListText);
+
+        const blocoC = [
+          'SOLICITAÇÃO DE EXAMES DE RETORNO (45–60 DIAS) — PROTEÇÃO DE ÓRGÃOS',
+          '',
+          '- Hemograma completo (vigilância de Hematócrito < 54%)',
+          '- TGO, TGP e GGT (função hepática / esteatose)',
+          '- Glicemia de jejum, Hemoglobina Glicada (HbA1c) e Insulina de jejum (HOMA-IR)',
+          '- Perfil lipídico completo (Colesterol Total, HDL, LDL, Triglicerídeos, não-HDL)',
+          '- Creatinina sérica com TFG estimada',
+          '- 25-OH Vitamina D e Vitamina B12',
+          '- Ferritina + Proteína C Reativa (PCR)',
+          ...(document.querySelectorAll('.ap-cb[data-id^="pellet_testo"]:checked, .ap-cb[data-id^="pellet_gestrinona"]:checked').length ? ['- Testosterona Total, Estradiol, SHBG e PSA (se homem >40a) — controle hormonal'] : []),
+          ...(document.querySelectorAll('.ap-cb[data-id^="omnitrope"]:checked, .ap-cb[data-id^="genotropin"]:checked, .ap-cb[data-id^="criscy"]:checked').length ? ['- IGF-1 (controle de Somatropina/GH)'] : [])
+        ].join('\n');
+        setVal('memed-bloco-c', blocoC);
+
+        const blocoD = `ORIENTAÇÕES PRÁTICAS AO PACIENTE
+1. PROTEÍNA (BASE DO PLANO): Meta de ${protMinG} a ${protMaxG} g/dia (~${protPorRef} g por refeição em 3–4 refeições). Comece sempre pela proteína no prato.
+2. HIDRATAÇÃO & FIBRAS: Beber ~${(aguaMl / 1000).toFixed(1)} L de água/dia e consumir 25–35 g de fibras/dia (legumes, verduras, frutas com casca, psyllium).
+3. TREINO DE FORÇA: ${exResistido}
+4. MOVIMENTO DIÁRIO: ${exAerobico}
+5. SONO: Horários regulares, evitar cafeína após 16h e reduzir telas 1h antes de dormir.
+6. SINAIS DE ALERTA: Em caso de dor abdominal intensa/persistente, vômitos repetidos ou tontura/hipoglicemia, suspender a próxima dose e procurar avaliação médica.`;
+        setVal('memed-bloco-d', blocoD);
+
+        const comorbText = comorbs.length ? comorbs.map(c => COMORB_LABELS[c] || c).join(', ') : 'Nenhuma comorbidade estabelecida relatada';
+        const dataHoje = new Date().toLocaleDateString('pt-BR');
+        const fenotipoEl = $('inp-fenotipo');
+        const fenotipoLabel = fenotipoEl && fenotipoEl.selectedOptions[0] ? fenotipoEl.selectedOptions[0].text : fenotipo;
+
+        const prontuarioText = `EVOLUÇÃO CLÍNICA — SAÚDE METABÓLICA / OBESIDADE (${dataHoje})
+Identificação: ${nome} | ${sexo === 'F' ? 'Feminino' : 'Masculino'}, ${idade} anos
+
+0. RESUMO DA ANAMNESE & SEGURANÇA
+${lastAnamneseText}
+
+1. ANTROPOMETRIA E COMPOSIÇÃO
+- Peso: ${peso.toFixed(1)} kg | Altura: ${alturaCm} cm | IMC: ${imc.toFixed(1)} kg/m² (${imcClass})
+- Cintura: ${cintura} cm (${riscoCintura}) | Relação Cintura-Estatura: ${rce.toFixed(2)} ${rce > 0.5 ? '(elevada)' : '(adequada)'}
+- Peso ideal (IMC 25): ${pesoIdeal.toFixed(1)} kg | Peso ajustado: ${pesoAjustado.toFixed(1)} kg
+
+2. FORÇA E FUNCIONALIDADE (EWGSOP2)
+- Preensão palmar: ${!isNaN(preensao) ? preensao + ' kg' : 'Não aferida'} | Sentar-levantar 5x: ${!isNaN(sentar5) ? sentar5 + ' s' : 'Não aferido'} | Marcha 4m: ${!isNaN(marcha) ? marcha + ' m/s' : 'Não aferida'}
+- Status funcional: ${hasSarcopeniaRisk ? 'ALERTA para dinapenia/sarcopenia — priorizar proteção muscular' : 'Sem sinais de alarme funcional'}
+
+3. DIAGNÓSTICO E ESTADIAMENTO
+- Classificação de Edmonton: ${edmontonTitle}
+- Comorbidades: ${comorbText}
+- Fenótipo predominante: ${fenotipoLabel}
+- Trava Eixo Gonadal: ${gonadalLock ? 'ATIVA (IMC >= 35 sem hipogonadismo confirmado)' : 'Liberado para avaliação'}
+
+4. EXAMES SOLICITADOS (BASELINE)
+${lastExamListText.split('\n').slice(2).join('\n')}
+
+5. PLANO TERAPÊUTICO (FASE: ${fase.toUpperCase()})
+- Meta proteica: ${protMinG}–${protMaxG} g/dia (~${protPorRef} g/refeição) | Hidratação: ~${(aguaMl / 1000).toFixed(1)} L/dia | Fibras: 25–35 g/dia.
+- Padrão alimentar: ${dietaSugerida}. ${deficitTxt}
+- Exercício: Resistido — ${exResistido} | Aeróbico — ${exAerobico}
+- Farmacologia: ${farmacoResumoTexto}
+- Retorno programado: 4 a 6 semanas (reavaliar exames, adesão, tolerância, peso, cintura e força).`;
+        setVal('txt-prontuario', prontuarioText);
+
+        const pacienteText = `SEU PLANO DE CUIDADO EM SAÚDE METABÓLICA (${dataHoje})
+
+Olá! Obesidade é uma condição crônica e multifatorial — nosso objetivo não é uma dieta temporária, mas cuidar da sua saúde, preservar sua massa muscular e construir resultados sustentáveis no seu ritmo.
+
+1. ALIMENTAÇÃO E PROTEÍNA (NOSSA BASE)
+- Meta de proteína: cerca de ${protMinG} a ${protMaxG} gramas por dia (aproximadamente ${protPorRef} g em cada uma das 3 a 4 refeições principais).
+- Dica prática: comece a refeição pela fonte de proteína (ovos, frango, peixe, carnes magras, iogurte, queijos magros ou leguminosas) e priorize comida de verdade.
+- Hidratação: meta de ~${(aguaMl / 1000).toFixed(1)} litros de água por dia.
+- Fibras: inclua verduras, frutas com casca, aveia ou psyllium (25–35 g/dia) para ajudar na saciedade e no intestino.
+
+2. MOVIMENTO E PRESERVAÇÃO DE MÚSCULOS
+- Treino de força (musculação/resistido): ${exResistido}
+- Movimento diário (aeróbico/caminhada): ${exAerobico}
+- Meta para a cintura: buscar reduzir gradualmente para menos da metade da sua altura.
+
+3. SONO E ROTINA
+- Busque horários regulares para dormir e acordar, evite cafeína após as 16h e reduza telas 1 hora antes de deitar.
+- Se houver um deslize em alguma refeição, não se puna: apenas retome o plano normalmente na refeição seguinte.
+
+4. SINAIS DE ALERTA
+- Caso use medicação injetável/oral e apresente dor abdominal intensa e persistente, vômitos repetidos com dificuldade de hidratar-se ou tontura/hipoglicemia, suspenda a próxima dose e procure avaliação médica.
+
+Nosso próximo retorno está previsto para 4 a 6 semanas, levando os exames solicitados.`;
+        setVal('txt-paciente', pacienteText);
+
+      } catch (err) {
+        console.error('Erro no recálculo clínico:', err);
+      }
+    };
+
+    // =========================================================================
+    // CALCULADORA DE RETORNO & PERDA DE MASSA MAGRA (ABA 6)
+    // =========================================================================
+    window.calcRetorno = function () {
+      try {
+        const pIni = parseFloat(getVal('ret-peso-ini', '0')) || 0;
+        const pAtu = parseFloat(getVal('ret-peso-atu', '0')) || 0;
+        const sem = parseInt(getVal('ret-semanas', '1'), 10) || 1;
+        const mmPerdida = parseFloat(getVal('ret-mm-perdida'));
+
+        const box = $('box-retorno-res');
+        if (!box) return;
+
+        if (pIni <= 0 || pAtu <= 0) {
+          box.innerHTML = '<p class="text-slate-500">Informe peso inicial e atual.</p>';
+          return;
+        }
+
+        const deltaKg = pIni - pAtu;
+        const pctTotal = (deltaKg / pIni) * 100;
+        const pctSemanal = pctTotal / sem;
+
+        let statusResp = '';
+        let respColor = 'bg-slate-50 border-slate-200 text-slate-800';
+        if (pctTotal < 0) {
+          statusResp = `Reganho de ${Math.abs(pctTotal).toFixed(1)}% (${Math.abs(deltaKg).toFixed(1)} kg). ${Math.abs(pctTotal) >= 3 ? 'Gatilho de alerta (+3%/+5%) atingido — realizar consulta de resgate.' : ''}`;
+          respColor = 'bg-rose-50 border-rose-300 text-rose-900';
+        } else if ((sem >= 12 && pctTotal >= 4) || (sem >= 24 && pctTotal >= 8) || (sem < 12 && pctSemanal >= 0.4)) {
+          statusResp = 'Resposta clínica dentro do esperado (metas: ≥4% em 12 sem, ≥8% em 24 sem, ≥10% em 52 sem).';
+          respColor = 'bg-emerald-50 border-emerald-200 text-emerald-900';
+        } else {
+          statusResp = 'Resposta abaixo do alvo esperado. Revisar adesão, ingestão calórica, transtorno alimentar e considerar progressão de dose ou troca de classe.';
+          respColor = 'bg-amber-50 border-amber-300 text-amber-900';
+        }
+
+        let velAlert = '';
+        if (pctSemanal > 1.5) {
+          velAlert = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900">
+            <strong>⚠️ Velocidade excessiva (${pctSemanal.toFixed(2)}%/semana):</strong> Acima de 1,5%/sem aumenta risco de perda muscular e colelitíase. Adicionar 200–300 kcal, garantir proteína alta e pausar titulação ou reduzir 1 degrau do fármaco.
+          </div>`;
+        }
+
+        let mmHtml = '';
+        if (!isNaN(mmPerdida) && deltaKg > 0) {
+          const propMM = (mmPerdida / deltaKg) * 100;
+          const isHighMM = propMM > 25;
+          mmHtml = `<div class="p-3 rounded-xl border ${isHighMM ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'}">
+            <strong>Proporção de Massa Magra Perdida (Quarter FFM): ${propMM.toFixed(1)}%</strong>
+            <p class="mt-1">${isHighMM
+              ? '⚠️ ALARME (>25–30%): Confirmar no mesmo protocolo, elevar proteína para ≥1,6 g/kg ajustado, garantir treino resistido ≥2x/sem, associar anticatabólico (Hyper Mass/Recovery/Creatina) e adicionar +200–300 kcal.'
+              : 'Dentro da faixa aceitável (≤20–25%). Manter proteína alta e progressão no treino resistido.'}</p>
+          </div>`;
+        }
+
+        box.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-slate-500 block">Variação Total</span>
+              <strong class="text-base text-slate-900">${deltaKg >= 0 ? '-' : '+'}${Math.abs(deltaKg).toFixed(1)} kg (${pctTotal.toFixed(1)}%)</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-slate-500 block">Ritmo Semanal</span>
+              <strong class="text-base ${pctSemanal > 1.5 ? 'text-rose-700' : 'text-brand-700'}">${pctSemanal.toFixed(2)}% / sem</strong>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl border ${respColor}">${statusResp}</div>
+          ${velAlert}
+          ${mmHtml}
+        `;
+      } catch (err) {
+        console.error('Erro na calculadora de retorno:', err);
+      }
+    };
+
+    // =========================================================================
+    // EFEITOS ADVERSOS INTERATIVOS (ABA 6)
+    // =========================================================================
+    window.renderAdverseEffects = function () {
+      try {
+        const btnContainer = $('ae-buttons');
+        if (btnContainer) {
+          btnContainer.innerHTML = ADVERSE_EFFECTS.map(ae => `
+            <button type="button" onclick="window.selectAE('${ae.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold transition border ${
+              ae.id === selectedAE
+                ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }">
+              ${ae.title} <span class="opacity-75">(${ae.freq})</span>
+            </button>
+          `).join('');
+        }
+
+        const current = ADVERSE_EFFECTS.find(a => a.id === selectedAE) || ADVERSE_EFFECTS[0];
+        setHTML('ae-detail', `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 class="font-bold text-slate-900">${current.title}</h3>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Frequência: ${current.freq}</span>
+          </div>
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <div>
+              <span class="font-bold text-brand-700 uppercase tracking-wider text-[11px] block">1ª Linha</span>
+              <p class="text-slate-700">${current.line1}</p>
+            </div>
+            <div>
+              <span class="font-bold text-blue-700 uppercase tracking-wider text-[11px] block">2ª Linha</span>
+              <p class="text-slate-700">${current.line2}</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
+              <span class="font-bold uppercase tracking-wider text-[11px] block">Critério de Suspensão / Redução</span>
+              <p>${current.stop}</p>
+            </div>
+          </div>
+        `);
+      } catch (err) {
+        console.error('Erro ao renderizar efeitos adversos:', err);
+      }
+    };
+
+    window.selectAE = function (id) {
+      selectedAE = id;
+      window.renderAdverseEffects();
+    };
+
+    // =========================================================================
+    // INICIALIZAÇÃO ROBUSTA (DOMContentLoaded + EVENT LISTENERS NAS ABAS)
+    // =========================================================================
+    function initApp() {
+      try {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', function () {
+            if (this.dataset.tab) {
+              window.switchTab(this.dataset.tab);
+            }
+          });
+        });
+
+        window.recalculateAll();
+        window.calcRetorno();
+        window.renderAdverseEffects();
+      } catch (err) {
+        console.error('Erro na inicialização do ObesiCare MFC:', err);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
